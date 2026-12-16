@@ -56,33 +56,35 @@ export const GLASS_NOTE = '잔 수는 위드마크 공식으로 추정한 값입
 // ─────────────────────────────────────────────
 const R = 16;
 export const SEGMENTS = [
-  { name: 'main',  type: 'straight', len: 100, half: 3.5, walk: 3.5 },
+  { name: 'main',  type: 'straight', len: 150, half: 3.5, walk: 3.5 },
   { name: 'turnR', type: 'arc', len: R * Math.PI / 2, dir: 1, R },
-  { name: 'alley', type: 'straight', len: 56, half: 3.0, walk: 2.6 },
+  { name: 'alley', type: 'straight', len: 72, half: 3.0, walk: 2.6 },
   { name: 'turnL', type: 'arc', len: R * Math.PI / 2, dir: -1, R },
-  { name: 'main2', type: 'straight', len: 120, half: 3.5, walk: 3.5 },
+  { name: 'main2', type: 'straight', len: 160, half: 3.5, walk: 3.5 },
 ];
 let acc = 0;
 SEGMENTS.forEach((g) => { g.s0 = acc; acc += g.len; g.s1 = acc; });
 export const SEG = Object.fromEntries(SEGMENTS.map((g) => [g.name, g]));
 
-export const COURSE_LENGTH = Math.round(SEG.main2.s0 + 95);               // ≈ 325m
+export const COURSE_LENGTH = Math.round(SEG.main2.s0 + 135);              // ≈ 400m
 const C = SEG.main2.s0;                                                    // 두 번째 큰길 시작
-export const SIGNAL = { stop: C + 32, cross: [C + 34, C + 38], head: C + 40, yellowAt: 46, yellowLen: 1.6, redLen: 7 };
+export const SIGNAL = { stop: C + 32, cross: [C + 34, C + 38], head: C + 40, yellowAt: 46, yellowLen: 1.6, redLen: 4 };
 const B = SEG.alley.s0;                                                    // 먹자골목 시작
 export const HAZARDS = [
   { type: 'taxi',     s: 52,     lane: 2.7,  w: 1.8, len: 4.5, name: '비상등 켠 정차 택시', react: true },
-  { type: 'moto',     s: 90,     lane: 6.5,  w: 0.8, len: 1.9, name: '골목에서 나온 배달 오토바이', moveTo: -2.5, trigger: 26, speed: 3.6, react: true },
+  { type: 'moto',     s: 90,     lane: 6.5,  w: 0.8, len: 1.9, name: '골목에서 나온 배달 오토바이', short: '오토바이', moveTo: -2.5, trigger: 26, speed: 3.6, react: true },
+  { type: 'moto',     s: 134,    lane: -6.5, w: 0.7, len: 1.4, name: '골목에서 튀어나온 전동킥보드', short: '전동킥보드', kick: true, moveTo: 4.5, trigger: 22, speed: 4.2, react: true },
   { type: 'oncoming', s: B + 18, lane: -1.5, w: 1.8, len: 4.3, name: '마주 오는 차량', speed: 5, trigger: 60 },
-  { type: 'drunkped', s: B + 30, lane: 3.6,  w: 0.6, len: 0.6, name: '차도로 나온 취객', moveTo: -4.4, trigger: 15, speed: 1.9, react: true },
-  { type: 'crosser',  s: SIGNAL.cross[0] + 2, lane: 4.3, w: 0.6, len: 0.6, name: '횡단보도 보행자', moveTo: -5.5, speed: 1.3, wait: 0 },
-  { type: 'crosser',  s: SIGNAL.cross[0] + 1, lane: 5.0, w: 0.6, len: 0.6, name: '횡단보도 보행자', moveTo: -5.5, speed: 1.2, wait: 0.5 },
-  { type: 'crosser',  s: SIGNAL.cross[0] + 3, lane: 5.6, w: 0.6, len: 0.6, name: '횡단보도 보행자', moveTo: -5.5, speed: 1.4, wait: 1.1 },
+  { type: 'drunkped', s: B + 38, lane: 3.6,  w: 0.6, len: 0.6, name: '차도로 나온 취객', moveTo: -4.4, trigger: 15, speed: 1.9, react: true },
+  { type: 'crosser',  s: SIGNAL.cross[0] + 2, lane: 4.3, w: 0.6, len: 0.6, name: '횡단보도 보행자', moveTo: -5.5, speed: 2.6, wait: 0 },
+  { type: 'crosser',  s: SIGNAL.cross[0] + 1, lane: 5.0, w: 0.6, len: 0.6, name: '횡단보도 보행자', moveTo: -5.5, speed: 2.5, wait: 0.3 },
+  { type: 'crosser',  s: SIGNAL.cross[0] + 3, lane: 5.6, w: 0.6, len: 0.6, name: '횡단보도 보행자', moveTo: -5.5, speed: 2.8, wait: 0.6 },
   { type: 'double',   s: C + 74, lane: 2.6,  w: 1.9, len: 4.5, name: '불 꺼진 이중주차 차량', react: true },
   { type: 'oncoming', s: C + 82, lane: -1.7, w: 1.9, len: 4.3, name: '마주 오는 차량', speed: 9, trigger: 120 },
+  { type: 'moto',     s: C + 112, lane: 6.5, w: 0.8, len: 1.9, name: '골목에서 나온 배달 오토바이', short: '오토바이', moveTo: -2.5, trigger: 24, speed: 3.8, react: true },
 ];
 // 골목 틈 [s0, s1, side]
-export const ALLEYS = [[84, 96, 1], [B + 44, B + 50, -1], [C + 52, C + 58, 1]];
+export const ALLEYS = [[84, 96, 1], [128, 140, -1], [B + 50, B + 56, -1], [C + 52, C + 58, 1], [C + 106, C + 118, 1]];
 
 export const ROAD = { speed: 11.1, slow: 6.9 }; // 큰길 40km/h, 먹자골목·회전 25km/h
 

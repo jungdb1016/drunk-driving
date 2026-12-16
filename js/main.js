@@ -291,7 +291,7 @@ function updateWarn(inp) {
       // 아직 내 차선을 다 건너지 않았으면 계속 경고
       const dir = Math.sign(h.moveTo - h.lane);
       const passed = (h.curLane - run.lane) * dir > 1.1;
-      if (!passed && Math.abs(h.curLane - run.lane) < 3.4) { w = { kind: 'brake', what: WARN_NAME[h.type] + '!', d: dist }; break; }
+      if (!passed && (h.type === 'moto' || Math.abs(h.curLane - run.lane) < 3.4)) { w = { kind: 'brake', what: (h.short || WARN_NAME[h.type]) + '!', d: dist }; break; }
     }
     if ((h.type === 'taxi' || h.type === 'double') && dist < 34 && !w) {
       // 옆을 완전히 지나칠 때까지 경고 유지
@@ -687,7 +687,7 @@ function withJosa(w) {
   return w + (c >= 0 && c % 28 ? '과' : '와');
 }
 // ── 엔딩 경고 문구: 결과에 따라 달라짐 ─────────
-const PERSON = /보행자|취객|오토바이/;
+const PERSON = /보행자|취객|오토바이|킥보드/;
 const LINES = {
   sober: [['m', '맨정신으로는 무사히 도착했습니다.'], ['m', '그런데 부장님이 2차를 가자고 조르네요.<br>소주 한 병을 비웠습니다.'], ['big', '집 앞인데,<br>괜찮겠지?']],
   soberHit: [['m', '맨정신에도 밤 골목은 위험합니다.'], ['m', '여기에 술이 더해진다면,'], ['big', '그 위험은<br>몇 배가 됩니다.']],

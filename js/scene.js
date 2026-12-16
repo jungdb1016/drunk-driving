@@ -395,7 +395,7 @@ export class World {
       if (h.type === 'taxi') buildCar(g, this, { hazardLights: true, color: 0xd98a1c, taxi: true });
       if (h.type === 'double') buildCar(g, this, { color: 0x15171c, dark: true });
       if (h.type === 'oncoming') buildCar(g, this, { headlights: true, color: 0x2a2e36 });
-      if (h.type === 'moto') buildMoto(g, this);
+      if (h.type === 'moto') (h.kick ? buildKick : buildMoto)(g, this);
       if (h.type === 'crosser') buildPerson(g, [0x2a2f3a, 0x5b2a2a, 0x3d3d3d][i % 3]);
       if (h.type === 'drunkped') buildPerson(g, [0x262a33, 0x6b6f78, 0x3a2a2a][i % 3]);
       this.scene.add(g);
@@ -432,7 +432,7 @@ export class World {
       if (h.type === 'moto') {
         if (!h.active && dist < h.trigger) h.active = true;
         if (h.active) toward(h, 1);
-        h.face = Math.PI / 2;
+        h.face = Math.sign(h.moveTo - h.lane) < 0 ? Math.PI / 2 : -Math.PI / 2;
       }
       if (h.type === 'oncoming') {
         if (!h.active && dist < (h.trigger || 120)) h.active = true;
@@ -562,6 +562,19 @@ function buildPerson(g, color) {
   const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.14, 0.8, 8), new THREE.MeshStandardMaterial({ color: 0x23262e, roughness: 1 })); legs.position.y = 0.4;
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), new THREE.MeshStandardMaterial({ color: 0x8a6a55, roughness: 0.8 })); head.position.y = 1.67;
   g.add(body, legs, head);
+}
+
+function buildKick(g, world) {
+  const dark = new THREE.MeshStandardMaterial({ color: 0x1e2026, roughness: 0.8 });
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.06, 1.0), dark); deck.position.y = 0.15;
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.0, 6), dark); stem.position.set(0, 0.65, -0.45);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.18, 0.75, 8), new THREE.MeshStandardMaterial({ color: 0x3a3f4a, roughness: 0.9 })); body.position.set(0, 1.25, 0);
+  const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.75, 8), dark); legs.position.set(0, 0.55, 0);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), new THREE.MeshStandardMaterial({ color: 0x8a6a55, roughness: 0.8 })); head.position.set(0, 1.75, 0);
+  g.add(deck, stem, body, legs, head);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: world.glowTex, color: 0xd8f0ff, blending: THREE.AdditiveBlending, depthWrite: false }));
+  s.position.set(0, 1.1, -0.5); s.scale.set(0.8, 0.8, 1);
+  world.glares.push({ sprite: s, base: 0.8 }); g.add(s);
 }
 
 function buildMoto(g, world) {
