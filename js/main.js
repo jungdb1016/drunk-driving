@@ -22,9 +22,15 @@ function show(id) {
 
 // ── 인트로: 농도 선택 ─────────────────────────
 let picked = null;
+// 추천 순서: 맨정신(기준) → 소주 한 병(차이가 가장 확실) → 소주 두 병 → 소주 한두 잔
+const REC_ORDER = [0, 2, 3, 1];
+function recommended() { return REC_ORDER.find((i) => !results[i]); }
 function renderLevels(el, onPick) {
+  const rec = recommended();
+  const recMsg = rec === 0 ? '처음이라면 여기부터!' : '다음은 이걸 추천!';
   el.innerHTML = STAGES.map((st, i) => `
-    <button class="lv${picked === i && el.id === 'levels' ? ' on' : ''}" data-i="${i}">
+    <button class="lv${picked === i && el.id === 'levels' ? ' on' : ''}${i === rec ? ' rec' : ''}" data-i="${i}">
+      ${i === rec ? `<span class="rec-badge">👉 ${recMsg}</span>` : ''}
       ${results[i] ? '<span class="done">✓ 달려봄</span>' : ''}
       <span class="n">${i + 1}</span>
       <span class="v">${st.bac.replace('%', '')}<small>%</small></span>

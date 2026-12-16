@@ -329,3 +329,13 @@ br.m { display: none; }
 .warn.ok { background: rgba(20,110,60,.85); border-color: #4ade80; box-shadow: none; animation: none; }
 @keyframes warnblink { 50% { border-color: #fff; } }
 @media (max-width: 600px) { .warn { top: 36%; padding: 10px 16px 12px; white-space: normal; width: 88vw; } }
+
+/* 추천 배지 */
+.levels { padding-top: 16px; }
+.lv { overflow: visible; }
+.lv .go { border-radius: 0 0 14px 14px; }
+.lv.rec { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,197,49,.25), 0 10px 30px rgba(255,197,49,.18); }
+.rec-badge { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); text-align: center; padding: 5px 8px; border-radius: 999px; background: #ff4b3e; color: #fff; font-size: 12px; font-weight: 800; white-space: nowrap; box-shadow: 0 4px 12px rgba(255,75,62,.45); animation: recbob 1.6s ease-in-out infinite; }
+@keyframes recbob { 50% { translate: 0 -3px; } }
+.lv.rec .n { visibility: hidden; }
+.lv .done { top: 10px; }
