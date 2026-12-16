@@ -358,3 +358,5 @@ body.gnb-preview::before { content: 'hankookilbo  ·  공통 GNB 자리 (로고 
 .ep-btn { margin-top: 30px; }
 .ep-cta { pointer-events: auto; padding: 16px 28px; border-radius: 999px; background: var(--accent); color: #111; font-size: 18px; font-weight: 900; box-shadow: 0 8px 30px rgba(255,197,49,.35); }
 .ep-cta:hover { transform: translateY(-2px); }
+
+.ep-cap { margin-bottom: 14px; padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); font-size: 14px; color: #cfd2d8; letter-spacing: .02em; }
