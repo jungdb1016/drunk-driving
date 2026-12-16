@@ -689,7 +689,12 @@ function withJosa(w) {
 // ── 엔딩 경고 문구: 결과에 따라 달라짐 ─────────
 const PERSON = /보행자|취객|오토바이|킥보드/;
 const VICTIM_STORIES = [
-  { test: /오토바이|킥보드/, last: '그 아들은 오늘<br>집에 오지 않습니다.', notis: [
+  { test: /킥보드/, last: '그 아들은 오늘<br>집에 오지 않습니다.', notis: [
+    ['💬', '', '엄마', '아들~ 학원 끝났어? 떡볶이 해놨어', '23:38'],
+    ['💬', '', '엄마', '오늘 네 생일이잖아. 케이크에 초 꽂아놨다, 얼른 와', '00:09'],
+    ['📞', 'call', '엄마', '부재중 전화 7통', '00:55'],
+  ] },
+  { test: /오토바이/, last: '그 아들은 오늘<br>집에 오지 않습니다.', notis: [
     ['💬', '', '엄마', '아들~ 마지막 배달이야? 된장찌개 끓여놨어', '23:41'],
     ['💬', '', '엄마', '오늘 네 생일이잖아. 케이크에 초 꽂아놨다, 얼른 와', '00:12'],
     ['📞', 'call', '엄마', '부재중 전화 7통', '00:58'],
@@ -723,7 +728,7 @@ function buildEpilogue(r) {
     if (!r.hits.length) push('<button class="ep-cta" data-go="2">🍶 소주 한 병 마시고 운전대 잡기 →</button>', 'ep-btn', 1.2);
   } else if (!r.hits.length) {
     LINES.safe.forEach(([k, s], i) => push(s, 'ep-' + k, i === 1 ? 1.6 : 1.8));
-  } else if (r.stage.id === 'drunk' && hitPerson) {
+  } else if (hitPerson) {
     // 만취 + 사람을 침: 내가 친 사람의 휴대폰에 오는 알림 (부딪힌 대상에 따라 사연이 다름)
     const victim = r.hits.find((h) => PERSON.test(h));
     const story = VICTIM_STORIES.find((v) => v.test.test(victim)) || VICTIM_STORIES[0];
@@ -734,7 +739,7 @@ function buildEpilogue(r) {
     t += 0.8;
     push(story.last, 'ep-big', 2.4);
   } else {
-    const pool = hitPerson ? ['A', 'B', 'C'] : ['B', 'C'];
+    const pool = ['B', 'C']; // 사람 말고 차와만 부딪힌 경우
     const pick = pool[Math.floor(Math.random() * pool.length)];
     LINES[pick].forEach(([k, s], i) => push(s, 'ep-' + k, i === 1 ? 1.4 : 1.8));
   }
