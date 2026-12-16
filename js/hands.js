@@ -1,0 +1,190 @@
+// ─────────────────────────────────────────────
+// 노트북 카메라 손 트래킹 (MediaPipe Hand Landmarker)
+// 양손 = 두 손바닥 중심을 잇는 선의 기울기로 조향
+// 한 손 = 손목(0)→중지 뿌리(9) 방향의 기울기로 조향
+// 양손 쫙 펴기 = 브레이크 / 손이 사라지면 핸들이 천천히 정중앙으로
+// ─────────────────────────────────────────────
+const VISION_VER = '0.10.14';
+const WASM = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VISION_VER}/wasm`;
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+
+const EMA = 0.2;            // 좌표 떨림 줄이기 (작을수록 부드럽고 느림)
+const MAX_DEG = 80;         // 이 각도에서 핸들 끝까지
+const RETURN_PER_SEC = 2.5; // 손이 사라졌을 때 중앙 복원 속도
+const DEADZONE = 0.08;
+
+// 손 21개 관절 연결선
+const CONNECTIONS = [
+  [0, 1], [1, 2], [2, 3], [3, 4],
+  [0, 5], [5, 6], [6, 7], [7, 8],
+  [5, 9], [9, 10], [10, 11], [11, 12],
+  [9, 13], [13, 14], [14, 15], [15, 16],
+  [13, 17], [17, 18], [18, 19], [19, 20], [0, 17],
+];
+
+export class HandWheel {
+  constructor(videoEl, previewCanvas) {
+    this.video = videoEl;
+    this.preview = previewCanvas;
+    this.pctx = previewCanvas.getContext('2d');
+    this.ready = false;
+    this.steer = 0;          // -1(왼쪽) ~ 1(오른쪽)
+    this.brake = 0;          // 0 ~ 1
+    this.hands = 0;          // 감지된 손 개수
+    this.status = 'none';    // 'two' | 'one' | 'none'
+    this.lastSeen = 0;
+    this._lastVideoTime = -1;
+    this._lastNow = 0;
+    this._sm = {};           // EMA로 다듬은 좌표 (왼쪽/오른쪽/한손)
+  }
+
+  get degrees() { return Math.round(this.steer * MAX_DEG); }
+
+  async init() {
+    if (!window.isSecureContext) throw Object.assign(new Error('insecure'), { name: 'InsecureContext' });
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw Object.assign(new Error('no media'), { name: 'NotSupportedError' });
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { width: 640, height: 480, facingMode: 'user' }, audio: false,
+    });
+    this.video.srcObject = stream;
+    await this.video.play();
+
+    let vision;
+    try {
+      vision = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VISION_VER}/vision_bundle.mjs`);
+    } catch (e) { throw Object.assign(e, { name: 'ModelLoadError' }); }
+    const { FilesetResolver, HandLandmarker } = vision;
+    const opts = (delegate) => ({
+      baseOptions: { modelAssetPath: MODEL, delegate },
+      runningMode: 'VIDEO',
+      numHands: 2,
+      minHandDetectionConfidence: 0.5,
+      minTrackingConfidence: 0.5,
+    });
+    try {
+      const fileset = await FilesetResolver.forVisionTasks(WASM);
+      try { this.landmarker = await HandLandmarker.createFromOptions(fileset, opts('GPU')); }
+      catch (e) { this.landmarker = await HandLandmarker.createFromOptions(fileset, opts('CPU')); }
+    } catch (e) { throw Object.assign(e, { name: 'ModelLoadError' }); }
+    this.ready = true;
+  }
+
+  update(now) {
+    const dt = this._lastNow ? Math.min(0.1, (now - this._lastNow) / 1000) : 0.016;
+    this._lastNow = now;
+    if (!this.ready || this.video.readyState < 2) return;
+
+    // 같은 카메라 프레임이면 새로 읽지 않고 복원만 처리
+    if (this.video.currentTime !== this._lastVideoTime) {
+      this._lastVideoTime = this.video.currentTime;
+      const res = this.landmarker.detectForVideo(this.video, now);
+      this._lms = res.landmarks || [];
+      this._draw(this._lms);
+      this._read(this._lms, now);
+    }
+
+    if (this.hands === 0) {
+      // 손을 놓으면 실제 핸들처럼 서서히 정중앙으로
+      const k = Math.exp(-RETURN_PER_SEC * dt);
+      this.steer *= k;
+      this.brake = 0;
+      if (Math.abs(this.steer) < 0.005) this.steer = 0;
+    }
+  }
+
+  _read(lms, now) {
+    this.hands = lms.length;
+    this.status = lms.length >= 2 ? 'two' : lms.length === 1 ? 'one' : 'none';
+    if (!lms.length) { this._sm = {}; return; }
+    this.lastSeen = now;
+
+    // 화면은 거울처럼 보이므로 x를 뒤집어 계산
+    const P = (h, i) => ({ x: 1 - h[i].x, y: h[i].y });
+    const hands = lms.map((h) => ({
+      palm: P(h, 9), wrist: P(h, 0), open: openness(h),
+    })).sort((a, b) => a.palm.x - b.palm.x);
+
+    let target;
+    if (hands.length >= 2) {
+      const [L, R] = hands;
+      const l = this._ema('L', L.palm), r = this._ema('R', R.palm);
+      delete this._sm.W; delete this._sm.M;
+      // 오른손이 내려가면 오른쪽으로 회전
+      const ang = Math.atan2(r.y - l.y, r.x - l.x) * 180 / Math.PI;
+      target = ang / MAX_DEG;
+      const open = (L.open + R.open) / 2;
+      this.brake = clamp((open - 0.55) / 0.25, 0, 1);
+    } else {
+      const h = hands[0];
+      const w = this._ema('W', h.wrist), m = this._ema('M', h.palm);
+      delete this._sm.L; delete this._sm.R;
+      // 손을 세웠을 때(손목 아래, 중지 뿌리 위) 0°, 오른쪽으로 기울이면 +
+      const ang = Math.atan2(m.x - w.x, w.y - m.y) * 180 / Math.PI;
+      target = ang / MAX_DEG;
+      this.brake = 0;
+    }
+    target = clamp(target, -1, 1);
+    // 가운데 부근은 둔하게, 크게 돌릴수록 확실하게 (미세 떨림에 차가 흔들리지 않도록)
+    target = Math.abs(target) < DEADZONE ? 0 : Math.sign(target) * Math.pow((Math.abs(target) - DEADZONE) / (1 - DEADZONE), 1.5);
+    this.steer = target;
+  }
+
+  _ema(key, p) {
+    const s = this._sm[key];
+    if (!s) { this._sm[key] = { x: p.x, y: p.y }; return this._sm[key]; }
+    s.x += (p.x - s.x) * EMA;
+    s.y += (p.y - s.y) * EMA;
+    return s;
+  }
+
+  _draw(lms) {
+    const c = this.preview, ctx = this.pctx;
+    const w = c.width, h = c.height;
+    ctx.save();
+    ctx.clearRect(0, 0, w, h);
+    ctx.translate(w, 0); ctx.scale(-1, 1);
+    ctx.globalAlpha = 0.8;
+    ctx.drawImage(this.video, 0, 0, w, h);
+    ctx.globalAlpha = 1;
+    const lw = Math.max(1.5, w / 160);
+    lms.forEach((hand) => {
+      ctx.strokeStyle = 'rgba(255,211,77,.9)'; ctx.lineWidth = lw;
+      ctx.beginPath();
+      CONNECTIONS.forEach(([a, b]) => {
+        ctx.moveTo(hand[a].x * w, hand[a].y * h);
+        ctx.lineTo(hand[b].x * w, hand[b].y * h);
+      });
+      ctx.stroke();
+      hand.forEach((p, i) => {
+        ctx.fillStyle = i === 0 || i === 9 ? '#ff4b3e' : '#fff';
+        ctx.beginPath(); ctx.arc(p.x * w, p.y * h, lw * 1.3, 0, Math.PI * 2); ctx.fill();
+      });
+    });
+    ctx.restore();
+  }
+}
+
+// 카메라 오류를 사람이 읽을 안내문으로
+export function cameraErrorMessage(e) {
+  switch (e && e.name) {
+    case 'InsecureContext': return '카메라는 https 주소에서만 켜져요. 키보드·터치로 진행해 주세요';
+    case 'NotAllowedError':
+    case 'SecurityError': return '카메라 권한이 거부됐어요. 주소창의 카메라 아이콘에서 허용해 주세요';
+    case 'NotFoundError':
+    case 'OverconstrainedError': return '연결된 카메라를 찾지 못했어요';
+    case 'NotReadableError': return '다른 앱이 카메라를 쓰고 있어요. 그 앱을 닫고 다시 시도해 주세요';
+    case 'NotSupportedError': return '이 브라우저는 카메라를 지원하지 않아요';
+    case 'ModelLoadError': return '손 인식 모델을 불러오지 못했어요. 인터넷 연결을 확인해 주세요';
+    default: return '카메라를 켤 수 없어요. 키보드·터치로 진행해 주세요';
+  }
+}
+
+// 손가락을 얼마나 폈는지 (0=주먹, 1=쫙 편 손)
+function openness(h) {
+  const d = (a, b) => Math.hypot(h[a].x - h[b].x, h[a].y - h[b].y);
+  const palm = d(0, 9) || 0.0001;
+  const tips = [8, 12, 16, 20].map((t) => d(0, t) / palm);
+  const avg = tips.reduce((a, b) => a + b, 0) / tips.length; // 주먹≈1.0, 편 손≈1.9
+  return clamp((avg - 1.0) / 0.9, 0, 1);
+}
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
