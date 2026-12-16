@@ -114,6 +114,8 @@ function beginDrive() {
   }
   world.resize(); sizeGhost();
   world.resetHazards();
+  resetGlass();
+  $('warn').className = 'warn';
   if (audio) audio.gain.gain.value = 0.05;
   const fx = STAGES[stageIdx].fx;
   $('hudStage').textContent = `${STAGES[stageIdx].bac} ${STAGES[stageIdx].label}`;
@@ -215,6 +217,7 @@ function loop(now) {
     updateSignal(dt, prevS);
     world.updateHazards(run.s, dt, run.sig.state === 'red' ? run.sig.t : run.sig.done ? 99 : -1, run.t);
     checkHazards(now);
+    updateWarn(inp);
     blink(dt);
   }
 
@@ -245,6 +248,136 @@ function loop(now) {
   if (run.s >= COURSE_LENGTH) return finishStage();
   requestAnimationFrame(loop);
 }
+
+// ── 위험 경고: 브레이크·핸들을 써야 할 때 화면 가운데에 ─────
+const WARN_NAME = { moto: '오토바이', drunkped: '취객', taxi: '정차 택시', double: '주차 차량' };
+function warnText(kind) {
+  if (kind === 'brake') return mode === 'hand' ? '지금 양손을 쫙 펴세요!' : isTouch ? '두 손가락으로 화면을 누르세요!' : '지금 스페이스바를 누르세요!';
+  return mode === 'hand' ? '핸들을 왼쪽으로 돌려 피하세요!' : isTouch ? '화면을 왼쪽으로 밀어 피하세요!' : '← 방향키로 피하세요!';
+}
+function updateWarn(inp) {
+  let w = null;
+  for (const h of world.hazards) {
+    if (h.hit) continue;
+    const dist = h.curS - run.s;
+    if (dist < 0) continue;
+    if ((h.type === 'moto' || h.type === 'drunkped') && h.active && dist < 30 && Math.abs(h.curLane - run.lane) < 3.2) {
+      w = { kind: 'brake', what: WARN_NAME[h.type] + '!', d: dist }; break;
+    }
+    if ((h.type === 'taxi' || h.type === 'double') && dist < 34 && Math.abs(h.curLane - run.lane) < h.w / 2 + 0.9 && !w) {
+      w = { kind: 'steer', what: '앞에 ' + WARN_NAME[h.type] + '!', d: dist };
+    }
+  }
+  const toStop = SIGNAL.stop - run.s;
+  if ((run.sig.state === 'yellow' || run.sig.state === 'red') && toStop > 0 && toStop < 42 && run.speed > 2) {
+    w = { kind: 'brake', what: run.sig.state === 'red' ? '빨간불! 보행자!' : '신호가 바뀝니다!', d: toStop };
+  }
+  const el = $('warn');
+  if (!w || (w.kind === 'brake' && run.speed < 1.5)) { el.className = 'warn'; return; }
+  // 손은 폈는데 차는 아직… / 브레이크가 아니라 액셀 → 상태를 그대로 보여줌
+  let sub = warnText(w.kind), state = '';
+  if (w.kind === 'brake' && inp.brake > 0.3) {
+    if (run.fx.pedalSwap) { sub = '브레이크가 아니라 액셀이 밟혔어요!'; state = 'bad'; }
+    else if (run.applied.brake < 0.2) { sub = '눌렀는데… 몸이 아직 반응하지 않아요'; state = 'lag'; }
+    else if (run.speed > 4) { sub = '브레이크! 그런데 잘 서지 않아요'; state = 'lag'; }
+    else { sub = '멈추는 중…'; state = 'ok'; }
+  }
+  if (w.kind === 'steer' && Math.abs(inp.steer) > 0.2) { sub = run.fx.reverse && inp.steer < 0 ? '어? 반대로 꺾여요!' : '피하는 중…'; state = run.fx.reverse ? 'bad' : 'ok'; }
+  const html = `<b>⚠ 주의! ${w.what}</b><span>${sub}</span>`;
+  if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
+  el.className = `warn on ${w.kind} ${state} ${w.d < 15 ? 'near' : ''}`;
+}
+
+// ── 앞유리 금: 부딪힐수록 더 크게, 더 많이 ─────────
+let cracks = [];
+function resetGlass() { cracks = []; drawGlass(); }
+function addCrack() {
+  const n = cracks.length;
+  cracks.push({
+    x: 0.25 + Math.random() * 0.5, y: 0.2 + Math.random() * 0.4,
+    size: 0.35 + n * 0.18,                // 횟수가 늘수록 크게
+    seed: Math.floor(Math.random() * 1e9),
+  });
+  drawGlass();
+}
+function drawGlass() {
+  const c = $('glass');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = window.innerWidth, H = window.innerHeight;
+  if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  const ctx = c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  const heavy = cracks.length >= 3;
+  cracks.forEach((k, idx) => {
+    let s = k.seed;
+    const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    const cx = k.x * W, cy = k.y * H;
+    const R = Math.min(W, H) * k.size;
+    // 충격점: 하얗게 바스러진 부분
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.18);
+    g.addColorStop(0, 'rgba(235,240,245,.85)'); g.addColorStop(0.5, 'rgba(220,228,235,.35)'); g.addColorStop(1, 'rgba(220,228,235,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R * 0.18, 0, Math.PI * 2); ctx.fill();
+    // 많이 부딪히면 유리 전체가 뿌옇게
+    if (heavy) {
+      const f = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.7);
+      f.addColorStop(0, 'rgba(200,210,220,.22)'); f.addColorStop(1, 'rgba(200,210,220,0)');
+      ctx.fillStyle = f; ctx.beginPath(); ctx.arc(cx, cy, R * 0.7, 0, Math.PI * 2); ctx.fill();
+    }
+    // 방사형 금
+    const rays = 9 + Math.floor(r() * 6) + idx * 2;
+    const pts = [];
+    for (let i = 0; i < rays; i++) {
+      const a0 = (i / rays) * Math.PI * 2 + r() * 0.4;
+      const len = R * (0.45 + r() * 0.6);
+      const line = [[cx, cy]];
+      let a = a0, d = 0, x = cx, y = cy;
+      while (d < len) {
+        const step = 12 + r() * 26;
+        a += (r() - 0.5) * 0.35;
+        x += Math.cos(a) * step; y += Math.sin(a) * step; d += step;
+        line.push([x, y]);
+        // 잔가지
+        if (r() < 0.18) {
+          const b = a + (r() < 0.5 ? 1 : -1) * (0.4 + r() * 0.6);
+          const bl = 15 + r() * 45;
+          strokeCrack(ctx, [[x, y], [x + Math.cos(b) * bl * 0.5 + (r() - 0.5) * 6, y + Math.sin(b) * bl * 0.5 + (r() - 0.5) * 6], [x + Math.cos(b) * bl, y + Math.sin(b) * bl]], 0.8);
+        }
+      }
+      pts.push({ a: a0, line });
+      strokeCrack(ctx, line, 1.2);
+    }
+    // 동심원 금 (거미줄)
+    [0.12, 0.24, 0.38, 0.55].forEach((rr) => {
+      for (let i = 0; i < rays; i++) {
+        if (r() < 0.35) continue;
+        const A = pts[i], B = pts[(i + 1) % rays];
+        const pa = pointAt(A.line, R * rr), pb = pointAt(B.line, R * rr * (0.9 + r() * 0.2));
+        if (!pa || !pb) continue;
+        const mx = (pa[0] + pb[0]) / 2 + (r() - 0.5) * 8, my = (pa[1] + pb[1]) / 2 + (r() - 0.5) * 8;
+        strokeCrack(ctx, [pa, [mx, my], pb], 0.9);
+      }
+    });
+  });
+}
+function strokeCrack(ctx, pts, w) {
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x + 1, y + 1) : ctx.moveTo(x + 1, y + 1)));
+  ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = w + 0.6; ctx.stroke();
+  ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.strokeStyle = 'rgba(240,245,250,.8)'; ctx.lineWidth = w; ctx.stroke();
+}
+function pointAt(line, dist) {
+  let d = 0;
+  for (let i = 1; i < line.length; i++) {
+    const [x0, y0] = line[i - 1], [x1, y1] = line[i];
+    const seg = Math.hypot(x1 - x0, y1 - y0);
+    if (d + seg >= dist) { const k = (dist - d) / seg; return [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k]; }
+    d += seg;
+  }
+  return null;
+}
+window.addEventListener('resize', () => { if (cracks.length) drawGlass(); });
 
 // 내비게이션: 다음 할 일 + 남은 거리
 function updateNav() {
@@ -362,6 +495,7 @@ function checkHazards(now) {
       run.speed = Math.min(run.speed, 3);
       if (['crosser', 'drunkped', 'moto'].includes(h.type)) h.group.visible = false;
       crash();
+      addCrack();
       toast('쾅!', withJosa(h.name) + ' 충돌');
     }
   });
@@ -590,5 +724,7 @@ function noiseBurst(len, vol, freq) {
   const g = ctx.createGain(); g.gain.value = vol;
   src.connect(f); f.connect(g); g.connect(ctx.destination); src.start();
 }
-function crash() { flash(); noiseBurst(0.8, 0.9, 900); if (navigator.vibrate) navigator.vibrate(200); }
+function shake() { const d = $('drive'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); }
+function crash() { shake(); crashFx(); }
+function crashFx() { flash(); noiseBurst(0.8, 0.9, 900); if (navigator.vibrate) navigator.vibrate(200); }
 function bump() { noiseBurst(0.3, 0.4, 300); }
