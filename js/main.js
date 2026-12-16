@@ -688,38 +688,12 @@ function withJosa(w) {
 }
 // ── 엔딩 경고 문구: 결과에 따라 달라짐 ─────────
 const PERSON = /보행자|취객|오토바이|킥보드/;
-const VICTIM_STORIES = [
-  { test: /킥보드/, last: '그 아들은 오늘<br>집에 오지 않습니다.', notis: [
-    ['💬', '', '엄마', '아들~ 학원 끝났어? 떡볶이 해놨어', '23:38'],
-    ['💬', '', '엄마', '오늘 네 생일이잖아. 케이크에 초 꽂아놨다, 얼른 와', '00:09'],
-    ['📞', 'call', '엄마', '부재중 전화 7통', '00:55'],
-  ] },
-  { test: /오토바이/, last: '그 아들은 오늘<br>집에 오지 않습니다.', notis: [
-    ['💬', '', '엄마', '아들~ 마지막 배달이야? 된장찌개 끓여놨어', '23:41'],
-    ['💬', '', '엄마', '오늘 네 생일이잖아. 케이크에 초 꽂아놨다, 얼른 와', '00:12'],
-    ['📞', 'call', '엄마', '부재중 전화 7통', '00:58'],
-  ] },
-  { test: /보행자/, last: '그 딸은 오늘<br>정류장에 내리지 않습니다.', notis: [
-    ['💬', '', '아빠', '딸, 막차 탔어? 정류장으로 데리러 갈게', '23:52'],
-    ['💬', '', '아빠', '정류장 도착했어. 어디쯤이야?', '00:20'],
-    ['📞', 'call', '아빠', '부재중 전화 5통', '00:47'],
-  ] },
-  { test: /취객/, last: '그 사람은 오늘<br>집에 오지 않습니다.', notis: [
-    ['💬', '', '여보', '회식 끝났어? 애들 자니까 조용히 들어와~', '23:30'],
-    ['💬', '', '여보', '왜 연락이 안 돼?', '00:15'],
-    ['📞', 'call', '여보', '부재중 전화 9통', '01:06'],
-  ] },
-];
 const LINES = {
   sober: [['m', '맨정신으로는 무사히 도착했습니다.'], ['m', '그런데 부장님이 2차를 가자고 조르네요.<br>소주 한 병을 비웠습니다.'], ['big', '집 앞인데,<br>괜찮겠지?']],
   soberHit: [['m', '맨정신에도 밤 골목은 위험합니다.'], ['m', '여기에 술이 더해진다면,'], ['big', '그 위험은<br>몇 배가 됩니다.']],
   safe: [['m', '이번엔 아무도 다치지 않았습니다.'], ['m', '운이 좋았을 뿐입니다.'], ['big', '다음 한 잔에도,<br>운이 따를까요?']],
-  A: [['m', '방금 당신이 친 사람은'], ['m', '화면 속이라 다시 일어났습니다.'], ['big', '현실엔 \'다시 하기\'<br>버튼이 없습니다.']],
-  B: [['m', '오늘 밤 누군가는'], ['m', '집에 돌아가지 못합니다.'], ['big', '당신이 \'괜찮다\'고 생각한<br>그 한 잔 때문에.']],
-  C: [['m', '운전대를 잡는 순간'], ['m', '당신은 취한 사람이 아니라'], ['big', '흉기를 쥔 사람입니다.']],
 };
 function buildEpilogue(r) {
-  const hitPerson = r.hits.some((h) => PERSON.test(h));
   const items = [];
   let t = 1.4;
   const push = (html, cls, gap) => { items.push(`<div class="ep-line ${cls}" style="transition-delay:${t}s;animation-delay:${t + 0.9}s">${html}</div>`); t += gap; };
@@ -728,20 +702,13 @@ function buildEpilogue(r) {
     if (!r.hits.length) push('<button class="ep-cta" data-go="2">🍶 소주 한 병 마시고 운전대 잡기 →</button>', 'ep-btn', 1.2);
   } else if (!r.hits.length) {
     LINES.safe.forEach(([k, s], i) => push(s, 'ep-' + k, i === 1 ? 1.6 : 1.8));
-  } else if (hitPerson) {
-    // 만취 + 사람을 침: 내가 친 사람의 휴대폰에 오는 알림 (부딪힌 대상에 따라 사연이 다름)
-    const victim = r.hits.find((h) => PERSON.test(h));
-    const story = VICTIM_STORIES.find((v) => v.test.test(victim)) || VICTIM_STORIES[0];
-    push('같은 시각, 당신이 친 사람의 휴대폰', 'ep-cap', 1.6);
-    story.notis.forEach(([ic, c, who, msg, time]) => push(
-      `<div class="ep-noti"><div class="ic ${c}">${ic}</div><div class="tx"><div class="top"><span>${c ? '전화' : '메시지'}</span><span>${time}</span></div><div class="who">${who}</div><div class="msg">${msg}</div></div></div>`,
-      'ep-n', 1.5));
-    t += 0.8;
-    push(story.last, 'ep-big', 2.4);
   } else {
-    const pool = ['B', 'C']; // 사람 말고 차와만 부딪힌 경우
-    const pick = pool[Math.floor(Math.random() * pool.length)];
-    LINES[pick].forEach(([k, s], i) => push(s, 'ep-' + k, i === 1 ? 1.4 : 1.8));
+    // 술 마시고 부딪힘: "한 잔쯤이야" 마신 소주 ○○, 뉴스에선 '○○ 운전자'라고 부릅니다.
+    const amount = { stop: '소주 한두 잔', revoke: '소주 한 병', drunk: '소주 두 병' }[r.stage.id];
+    const called = r.stage.id === 'stop' ? '음주 운전자' : '만취 운전자';
+    push('"한 잔쯤이야"', 'ep-m', 1.4);
+    push(`마신 ${amount},`, 'ep-m', 1.8);
+    push(`뉴스에선<br>'${called}'라고 부릅니다.`, 'ep-big', 2.4);
   }
   $('epBody').innerHTML = items.join('');
   $('epBody').querySelectorAll('[data-go]').forEach((b) => b.onclick = () => {
