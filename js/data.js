@@ -14,7 +14,7 @@ export const STAGES = [
     feel: '먼저 맨정신으로 같은 길을 달려 보세요',
     glass: '',
     law: '술을 마시지 않은 상태',
-    fx: { blur: 0, double: 0, doubleOpacity: 0, sway: 0, delay: 0, vignette: 0.05, blinkEvery: 0, blinkLen: 0, drift: 0, glare: 1, dim: 0, spin: 0, brake: 16, trail: 0, distort: 0, chroma: 0, warp: 0, prism: 0 },
+    fx: { blur: 0, double: 0, doubleOpacity: 0, sway: 0, delay: 0, vignette: 0.05, blinkEvery: 0, blinkLen: 0, drift: 0, glare: 1, dim: 0, spin: 0, brake: 60, trail: 0, distort: 0, chroma: 0, warp: 0, prism: 0 },
   },
   {
     id: 'stop',
@@ -58,7 +58,7 @@ const R = 16;
 export const SEGMENTS = [
   { name: 'main',  type: 'straight', len: 100, half: 3.5, walk: 3.5 },
   { name: 'turnR', type: 'arc', len: R * Math.PI / 2, dir: 1, R },
-  { name: 'alley', type: 'straight', len: 80, half: 3.0, walk: 2.6 },
+  { name: 'alley', type: 'straight', len: 56, half: 3.0, walk: 2.6 },
   { name: 'turnL', type: 'arc', len: R * Math.PI / 2, dir: -1, R },
   { name: 'main2', type: 'straight', len: 120, half: 3.5, walk: 3.5 },
 ];
@@ -74,10 +74,7 @@ export const HAZARDS = [
   { type: 'taxi',     s: 52,     lane: 2.7,  w: 1.8, len: 4.5, name: '비상등 켠 정차 택시', react: true },
   { type: 'moto',     s: 90,     lane: 6.5,  w: 0.8, len: 1.9, name: '골목에서 나온 배달 오토바이', moveTo: -2.5, trigger: 26, speed: 3.6, react: true },
   { type: 'oncoming', s: B + 18, lane: -1.5, w: 1.8, len: 4.3, name: '마주 오는 차량', speed: 5, trigger: 60 },
-  { type: 'drunkped', s: B + 30, lane: 3.6,  w: 0.6, len: 0.6, name: '차도로 나온 취객', moveTo: -4.4, trigger: 26, speed: 1.8, react: true },
-  { type: 'drunkped', s: B + 60, lane: -3.6, w: 0.6, len: 0.6, name: '비틀대며 건너는 취객 무리', moveTo: 4.4, trigger: 30, speed: 2.2, react: true },
-  { type: 'drunkped', s: B + 61.5, lane: -4.2, w: 0.6, len: 0.6, name: '비틀대며 건너는 취객 무리', moveTo: 4.4, trigger: 30, speed: 2.0 },
-  { type: 'drunkped', s: B + 59, lane: -4.6, w: 0.6, len: 0.6, name: '비틀대며 건너는 취객 무리', moveTo: 4.4, trigger: 30, speed: 1.9 },
+  { type: 'drunkped', s: B + 30, lane: 3.6,  w: 0.6, len: 0.6, name: '차도로 나온 취객', moveTo: -4.4, trigger: 15, speed: 1.9, react: true },
   { type: 'crosser',  s: SIGNAL.cross[0] + 2, lane: 4.3, w: 0.6, len: 0.6, name: '횡단보도 보행자', moveTo: -5.5, speed: 1.3, wait: 0 },
   { type: 'crosser',  s: SIGNAL.cross[0] + 1, lane: 5.0, w: 0.6, len: 0.6, name: '횡단보도 보행자', moveTo: -5.5, speed: 1.2, wait: 0.5 },
   { type: 'crosser',  s: SIGNAL.cross[0] + 3, lane: 5.6, w: 0.6, len: 0.6, name: '횡단보도 보행자', moveTo: -5.5, speed: 1.4, wait: 1.1 },
@@ -87,7 +84,7 @@ export const HAZARDS = [
 // 골목 틈 [s0, s1, side]
 export const ALLEYS = [[84, 96, 1], [B + 44, B + 50, -1], [C + 52, C + 58, 1]];
 
-export const ROAD = { speed: 13.9, slow: 8.3 }; // 큰길 50km/h, 먹자골목·회전 30km/h
+export const ROAD = { speed: 11.1, slow: 6.9 }; // 큰길 40km/h, 먹자골목·회전 25km/h
 
 // 구간별 목표 속도 (회전·먹자골목에선 자동으로 감속)
 export function targetSpeed(s) {

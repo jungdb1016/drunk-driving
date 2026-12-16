@@ -191,7 +191,7 @@ function loop(now) {
     const target = targetSpeed(run.s);
     if (run.applied.brake > 0.2 && fx.pedalSwap) {
       // 만취: 브레이크를 밟는다는 게 액셀을 밟음
-      run.speed = Math.min(19.4, run.speed + 6 * run.applied.brake * dt);
+      run.speed = Math.min(15, run.speed + 5 * run.applied.brake * dt);
       if (!run.pedalNoticed) { run.pedalNoticed = true; toast('부웅—', '브레이크가 아니라 액셀을 밟았어요'); }
     } else if (run.applied.brake > 0.2) run.speed = Math.max(0, run.speed - fx.brake * run.applied.brake * dt);
     else if (run.speed > target) run.speed = Math.max(target, run.speed - 4 * dt);
@@ -205,7 +205,14 @@ function loop(now) {
     const driftNoise = (Math.sin(run.t * 0.43) * 0.7 + Math.sin(run.t * 1.21 + 2) * 0.3) * fx.drift * 2.2;
     const user = run.applied.steer;
     const MAX_LAT = 3.0; // 핸들 끝까지 돌렸을 때 옆으로 가는 속도(m/s)
-    let latTarget = Math.abs(user) > 0.08 ? user * MAX_LAT : -(run.lane - F.half / 2) * 0.9;
+    // 손을 놓았을 때 돌아갈 자리: 차선 가운데, 단 옆에 세워진 차가 있으면 그 차를 비켜선 자리
+    let home = F.half / 2;
+    for (const h of world.hazards) {
+      if ((h.type === 'taxi' || h.type === 'double') && Math.abs(h.curS - run.s) < h.len / 2 + 3 && run.lane < h.curLane) {
+        home = Math.min(home, h.curLane - h.w / 2 - 1.0);
+      }
+    }
+    let latTarget = Math.abs(user) > 0.08 ? user * MAX_LAT : -(run.lane - home) * 0.9;
     latTarget = (latTarget + driftNoise) * vk;
     run.lat = (run.lat || 0) + (latTarget - (run.lat || 0)) * Math.min(1, dt * 7);
     run.lane += run.lat * dt;
@@ -268,15 +275,19 @@ function updateWarn(inp) {
   for (const h of world.hazards) {
     if (h.hit) continue;
     const dist = h.curS - run.s;
-    if (dist < 0) continue;
+    if (dist < -(h.len / 2 + 1.5)) continue;
     if ((h.type === 'moto' || h.type === 'drunkped') && h.active && dist < 32) {
       // 아직 내 차선을 다 건너지 않았으면 계속 경고
       const dir = Math.sign(h.moveTo - h.lane);
-      const passed = (h.curLane - run.lane) * dir > 1.4;
+      const passed = (h.curLane - run.lane) * dir > 1.1;
       if (!passed && Math.abs(h.curLane - run.lane) < 3.4) { w = { kind: 'brake', what: WARN_NAME[h.type] + '!', d: dist }; break; }
     }
-    if ((h.type === 'taxi' || h.type === 'double') && dist < 34 && Math.abs(h.curLane - run.lane) < h.w / 2 + 0.9 && !w) {
-      w = { kind: 'steer', what: '앞에 ' + WARN_NAME[h.type] + '!', d: dist };
+    if ((h.type === 'taxi' || h.type === 'double') && dist < 34 && !w) {
+      // 옆을 완전히 지나칠 때까지 경고 유지
+      const blocking = Math.abs(h.curLane - run.lane) < h.w / 2 + 0.9;
+      if (blocking || dist > -(h.len / 2 + 1.5)) {
+        if (blocking || dist < 34) w = { kind: 'steer', what: '앞에 ' + WARN_NAME[h.type] + '!', d: dist, clear: !blocking };
+      }
     }
   }
   const toStop = SIGNAL.stop - run.s;
@@ -296,7 +307,8 @@ function updateWarn(inp) {
     else if (run.speed > 4) { sub = '브레이크! 그런데 잘 서지 않아요'; state = 'lag'; }
     else { sub = '멈추는 중…'; state = 'ok'; }
   }
-  if (w.kind === 'steer' && Math.abs(inp.steer) > 0.2) { sub = run.fx.reverse && inp.steer < 0 ? '어? 반대로 꺾여요!' : '피하는 중…'; state = run.fx.reverse ? 'bad' : 'ok'; }
+  if (w.kind === 'steer' && w.clear) { sub = '잘 피했어요. 다 지나갈 때까지 그대로!'; state = 'ok'; }
+  else if (w.kind === 'steer' && Math.abs(inp.steer) > 0.2) { sub = run.fx.reverse && inp.steer < 0 ? '어? 반대로 꺾여요!' : '피하는 중…'; state = run.fx.reverse ? 'bad' : 'ok'; }
   const html = `<b>⚠ 주의! ${w.what}</b><span>${sub}</span>`;
   if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
   el.className = `warn on ${w.kind} ${state} ${w.d < 15 ? 'near' : ''}`;
@@ -694,7 +706,7 @@ function buildEpilogue(r) {
 
 function resultMessage(r) {
   if (r.stage.id === 'sober') return r.hits.length ? '맨정신에도 사고는 납니다. 술을 마시면 반응은 더 늦어지고, 시야는 더 좁아집니다.' : '맨정신이면 브레이크도 핸들도 생각한 대로 움직입니다. 같은 길을 술 마신 상태로도 달려보세요.';
-  if (r.blind > 0) return `눈이 감긴 사이 차는 ${Math.round(r.blind)}m를 그대로 달렸습니다. 시속 50km에서는 1초에 약 14m를 갑니다.`;
+  if (r.blind > 0) return `눈이 감긴 사이 차는 ${Math.round(r.blind)}m를 그대로 달렸습니다. 시속 40km로도 1초에 약 11m를 갑니다.`;
   if (r.violations && !r.hits.length) return '빨간불을 봤을 때는 이미 늦었습니다. 브레이크를 밟겠다는 생각과 발 사이에 술이 끼어 있었습니다.';
   if (r.hits.length) return '보였는데도 피하지 못했다면, 그게 술입니다. 머리는 핸들을 돌렸는데 몸과 차는 한 박자 늦었습니다.';
   return '사고는 피했지만 반응은 맨정신보다 늦었습니다. 운이 좋았던 것일 수 있습니다.';
