@@ -269,22 +269,28 @@ function updateWarn(inp) {
     if (h.hit) continue;
     const dist = h.curS - run.s;
     if (dist < 0) continue;
-    if ((h.type === 'moto' || h.type === 'drunkped') && h.active && dist < 30 && Math.abs(h.curLane - run.lane) < 3.2) {
-      w = { kind: 'brake', what: WARN_NAME[h.type] + '!', d: dist }; break;
+    if ((h.type === 'moto' || h.type === 'drunkped') && h.active && dist < 32) {
+      // 아직 내 차선을 다 건너지 않았으면 계속 경고
+      const dir = Math.sign(h.moveTo - h.lane);
+      const passed = (h.curLane - run.lane) * dir > 1.4;
+      if (!passed && Math.abs(h.curLane - run.lane) < 3.4) { w = { kind: 'brake', what: WARN_NAME[h.type] + '!', d: dist }; break; }
     }
     if ((h.type === 'taxi' || h.type === 'double') && dist < 34 && Math.abs(h.curLane - run.lane) < h.w / 2 + 0.9 && !w) {
       w = { kind: 'steer', what: '앞에 ' + WARN_NAME[h.type] + '!', d: dist };
     }
   }
   const toStop = SIGNAL.stop - run.s;
-  if ((run.sig.state === 'yellow' || run.sig.state === 'red') && toStop > 0 && toStop < 42 && run.speed > 2) {
+  if ((run.sig.state === 'yellow' || run.sig.state === 'red') && toStop > -3 && toStop < 42) {
     w = { kind: 'brake', what: run.sig.state === 'red' ? '빨간불! 보행자!' : '신호가 바뀝니다!', d: toStop };
   }
   const el = $('warn');
-  if (!w || (w.kind === 'brake' && run.speed < 1.5)) { el.className = 'warn'; return; }
+  if (!w) { el.className = 'warn'; return; }
   // 손은 폈는데 차는 아직… / 브레이크가 아니라 액셀 → 상태를 그대로 보여줌
   let sub = warnText(w.kind), state = '';
-  if (w.kind === 'brake' && inp.brake > 0.3) {
+  if (w.kind === 'brake' && run.speed < 1.5) {
+    sub = run.sig.state === 'red' && toStop > -3 && toStop < 42 ? '멈췄어요. 초록불을 기다리세요' : '멈췄어요. 지나갈 때까지 기다리세요';
+    state = 'ok';
+  } else if (w.kind === 'brake' && inp.brake > 0.3) {
     if (run.fx.pedalSwap) { sub = '브레이크가 아니라 액셀이 밟혔어요!'; state = 'bad'; }
     else if (run.applied.brake < 0.2) { sub = '눌렀는데… 몸이 아직 반응하지 않아요'; state = 'lag'; }
     else if (run.speed > 4) { sub = '브레이크! 그런데 잘 서지 않아요'; state = 'lag'; }
@@ -497,7 +503,8 @@ function checkHazards(now) {
       }
     }
     if (h.hit) return;
-    if (Math.abs(dist) < h.len / 2 + 2.0 && Math.abs(h.curLane - run.lane) < h.w / 2 + 0.8) {
+    // 충돌: 내 차 앞쪽에 겹치고, 차가 실제로 움직이고 있을 때만 (멈춘 차에 사람이 다가와 닿는 건 사고가 아님)
+    if (run.speed > 2.2 && dist > -1.2 && dist < h.len / 2 + 2.0 && Math.abs(h.curLane - run.lane) < h.w / 2 + 0.75) {
       h.hit = true;
       run.hits.push(h.name);
       run.speed = Math.min(run.speed, 3);
