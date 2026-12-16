@@ -346,3 +346,15 @@ body.gnb-preview::before { content: 'hankookilbo  ·  공통 GNB 자리 (로고 
   .warn { top: 46%; }
   .speed { z-index: 2; }
 }
+
+/* 속마음 자막 */
+.thought { position: absolute; left: 50%; bottom: calc(30vh + 8px); transform: translateX(-50%); max-width: 90vw; padding: 8px 18px; border-radius: 12px; background: rgba(0,0,0,.7); color: #ffe7a8; font-size: clamp(15px, 2.2vw, 20px); font-weight: 700; font-style: italic; opacity: 0; transition: opacity .25s; text-align: center; word-break: keep-all; }
+.thought.on { opacity: 1; }
+/* 신호등 경고는 아래쪽에 (신호등을 가리지 않게) */
+.warn.low { top: 57%; padding: 8px 20px 10px; } .warn.low b { font-size: clamp(22px, 3.2vw, 32px); } .warn.low span { font-size: clamp(14px, 1.8vw, 18px); margin-top: 3px; }
+.warn.info { background: rgba(10,60,150,.88); border-color: #7fb0ff; box-shadow: 0 0 30px rgba(80,150,255,.4); animation: none; }
+@media (max-width: 600px) { .warn.low { top: 52%; } .thought { bottom: calc(24vh + 6px); } }
+/* 엔딩 버튼 */
+.ep-btn { margin-top: 30px; }
+.ep-cta { pointer-events: auto; padding: 16px 28px; border-radius: 999px; background: var(--accent); color: #111; font-size: 18px; font-weight: 900; box-shadow: 0 8px 30px rgba(255,197,49,.35); }
+.ep-cta:hover { transform: translateY(-2px); }

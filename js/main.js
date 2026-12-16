@@ -179,20 +179,31 @@ function loop(now) {
   // 취하면 핸들 조작이 과해지는 경향(오버슈트)
   const gain = 1 + fx.drift * 0.8;
   // 만취: 핸들이 생각과 반대로 꺾임
-  const dirSign = fx.reverse ? -1 : 1;
+  // 만취: 핸들이 가끔(몇 초씩) 생각과 반대로 꺾임
+  if (fx.reverse && run.started && run.t > (run.revNext ?? 3)) {
+    run.revOn = !run.revOn;
+    run.revNext = run.t + (run.revOn ? 2 + Math.random() * 1.5 : 3 + Math.random() * 3);
+    run.revSaid = false;
+  }
+  const dirSign = fx.reverse && run.revOn ? -1 : 1;
+  if (dirSign < 0 && !run.revSaid && Math.abs(delayed.steer) > 0.3) {
+    run.revSaid = true;
+    thought(delayed.steer < 0 ? '핸들을 왼쪽으로 돌렸는데… 왜 오른쪽으로 가지?' : '핸들을 오른쪽으로 돌렸는데… 왜 왼쪽으로 가지?');
+  }
   run.applied.steer += (delayed.steer * gain * dirSign - run.applied.steer) * Math.min(1, dt * 14);
   run.applied.brake = delayed.brake;
-  if (fx.reverse && !run.revNoticed && run.started && Math.abs(delayed.steer) > 0.3) {
-    run.revNoticed = true; toast('어?!', '핸들이 반대로 꺾여요');
-  }
 
   if (run.started) {
     // 속도: 회전·먹자골목에선 자동 감속(30km/h), 브레이크는 직접
     const target = targetSpeed(run.s);
-    if (run.applied.brake > 0.2 && fx.pedalSwap) {
-      // 만취: 브레이크를 밟는다는 게 액셀을 밟음
+    // 페달 헷갈림: 소주 두 병은 내내, 소주 한 병은 먹자골목 이후 딱 한 번(약 1.2초)
+    if (fx.pedalOnce && !run.pedalOnceUsed && run.applied.brake > 0.2 && run.s > SEG.turnR.s1) { run.pedalOnceUsed = true; run.pedalOnceT = 1.2; }
+    run.pedalOnceT = Math.max(0, (run.pedalOnceT || 0) - dt);
+    run.swapNow = fx.pedalSwap || run.pedalOnceT > 0;
+    if (run.applied.brake > 0.2 && run.swapNow) {
+      // 브레이크를 밟는다는 게 액셀을 밟음
       run.speed = Math.min(15, run.speed + 5 * run.applied.brake * dt);
-      if (!run.pedalNoticed) { run.pedalNoticed = true; toast('부웅—', '브레이크가 아니라 액셀을 밟았어요'); }
+      if (!run.pedalSaid || (fx.pedalOnce && run.pedalOnceT > 1.1)) { run.pedalSaid = true; thought('브레이크를 밟았는데… 왜 빨라지지?!'); }
     } else if (run.applied.brake > 0.2) run.speed = Math.max(0, run.speed - fx.brake * run.applied.brake * dt);
     else if (run.speed > target) run.speed = Math.max(target, run.speed - 4 * dt);
     else run.speed = Math.min(target, run.speed + 3 * dt);
@@ -291,27 +302,29 @@ function updateWarn(inp) {
     }
   }
   const toStop = SIGNAL.stop - run.s;
-  if ((run.sig.state === 'yellow' || run.sig.state === 'red') && toStop > -3 && toStop < 42) {
-    w = { kind: 'brake', what: run.sig.state === 'red' ? '빨간불! 보행자!' : '신호가 바뀝니다!', d: toStop };
+  if ((run.sig.state === 'yellow' || run.sig.state === 'red') && toStop > -3 && toStop < 48) {
+    w = { kind: 'brake', what: run.sig.state === 'red' ? '빨간불! 보행자!' : '신호가 바뀝니다!', d: toStop, low: true };
+  } else if (!w && run.sig.state === 'green' && !run.sig.done && toStop > 40 && toStop < 75) {
+    w = { kind: 'info', what: '🚦 곧 신호등', d: toStop, low: true };
   }
   const el = $('warn');
   if (!w) { el.className = 'warn'; return; }
   // 손은 폈는데 차는 아직… / 브레이크가 아니라 액셀 → 상태를 그대로 보여줌
-  let sub = warnText(w.kind), state = '';
+  let sub = w.kind === 'info' ? '속도를 줄일 준비를 하세요' : warnText(w.kind), state = '';
   if (w.kind === 'brake' && run.speed < 1.5) {
     sub = run.sig.state === 'red' && toStop > -3 && toStop < 42 ? '멈췄어요. 초록불을 기다리세요' : '멈췄어요. 지나갈 때까지 기다리세요';
     state = 'ok';
   } else if (w.kind === 'brake' && inp.brake > 0.3) {
-    if (run.fx.pedalSwap) { sub = '브레이크가 아니라 액셀이 밟혔어요!'; state = 'bad'; }
+    if (run.swapNow) { sub = '브레이크가 아니라 액셀이 밟혔어요!'; state = 'bad'; }
     else if (run.applied.brake < 0.2) { sub = '눌렀는데… 몸이 아직 반응하지 않아요'; state = 'lag'; }
     else if (run.speed > 4) { sub = '브레이크! 그런데 잘 서지 않아요'; state = 'lag'; }
     else { sub = '멈추는 중…'; state = 'ok'; }
   }
   if (w.kind === 'steer' && w.clear) { sub = '잘 피했어요. 다 지나갈 때까지 그대로!'; state = 'ok'; }
-  else if (w.kind === 'steer' && Math.abs(inp.steer) > 0.2) { sub = run.fx.reverse && inp.steer < 0 ? '어? 반대로 꺾여요!' : '피하는 중…'; state = run.fx.reverse ? 'bad' : 'ok'; }
+  else if (w.kind === 'steer' && Math.abs(inp.steer) > 0.2) { sub = run.revOn ? '왼쪽으로 돌렸는데… 오른쪽으로 가요!' : '피하는 중…'; state = run.revOn ? 'bad' : 'ok'; }
   const html = `<b>⚠ 주의! ${w.what}</b><span>${sub}</span>`;
   if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
-  el.className = `warn on ${w.kind} ${state} ${w.d < 15 ? 'near' : ''}`;
+  el.className = `warn on ${w.kind} ${state} ${w.d < 15 ? 'near' : ''} ${w.low ? 'low' : ''}`;
 }
 
 // ── 앞유리 금: 부딪힐수록 더 크게, 더 많이 ─────────
@@ -581,6 +594,16 @@ function applyScreenFx(fx) {
   $('vignette').style.opacity = fx.vignette * (0.85 + 0.15 * Math.sin(t * 0.7));
 }
 
+// 운전자 속마음 자막 (핸들 아래쪽)
+let thoughtTimer;
+function thought(msg) {
+  const el = $('thought');
+  el.textContent = `(${msg})`;
+  el.classList.add('on');
+  clearTimeout(thoughtTimer);
+  thoughtTimer = setTimeout(() => el.classList.remove('on'), 2600);
+}
+
 let toastTimer;
 function toast(big, small) {
   const el = $('toast');
@@ -666,7 +689,7 @@ function withJosa(w) {
 // ── 엔딩 경고 문구: 결과에 따라 달라짐 ─────────
 const PERSON = /보행자|취객|오토바이/;
 const LINES = {
-  sober: [['m', '맨정신으로는 무사히 도착했습니다.'], ['m', '같은 길, 같은 사람들.'], ['big', '이번엔 소주 한 병을<br>마시고 달려볼까요?']],
+  sober: [['m', '맨정신으로는 무사히 도착했습니다.'], ['m', '그런데 부장님이 2차를 가자고 조르네요.<br>소주 한 병을 비웠습니다.'], ['big', '집 앞인데,<br>괜찮겠지?']],
   soberHit: [['m', '맨정신에도 밤 골목은 위험합니다.'], ['m', '여기에 술이 더해진다면,'], ['big', '그 위험은<br>몇 배가 됩니다.']],
   safe: [['m', '이번엔 아무도 다치지 않았습니다.'], ['m', '운이 좋았을 뿐입니다.'], ['big', '다음 한 잔에도,<br>운이 따를까요?']],
   A: [['m', '방금 당신이 친 사람은'], ['m', '화면 속이라 다시 일어났습니다.'], ['big', '현실엔 \'다시 하기\'<br>버튼이 없습니다.']],
@@ -679,7 +702,8 @@ function buildEpilogue(r) {
   let t = 1.4;
   const push = (html, cls, gap) => { items.push(`<div class="ep-line ${cls}" style="transition-delay:${t}s;animation-delay:${t + 0.9}s">${html}</div>`); t += gap; };
   if (r.stage.id === 'sober') {
-    (r.hits.length ? LINES.soberHit : LINES.sober).forEach(([k, s], i) => push(s, 'ep-' + k, i === 1 ? 1.6 : 1.8));
+    (r.hits.length ? LINES.soberHit : LINES.sober).forEach(([k, s], i) => push(s, 'ep-' + k, i === 1 ? 2.0 : 1.8));
+    if (!r.hits.length) push('<button class="ep-cta" data-go="2">🍶 소주 한 병 마시고 운전대 잡기 →</button>', 'ep-btn', 1.2);
   } else if (!r.hits.length) {
     LINES.safe.forEach(([k, s], i) => push(s, 'ep-' + k, i === 1 ? 1.6 : 1.8));
   } else if (r.stage.id === 'drunk' && hitPerson) {
@@ -700,6 +724,11 @@ function buildEpilogue(r) {
     LINES[pick].forEach(([k, s], i) => push(s, 'ep-' + k, i === 1 ? 1.4 : 1.8));
   }
   $('epBody').innerHTML = items.join('');
+  $('epBody').querySelectorAll('[data-go]').forEach((b) => b.onclick = () => {
+    const i = +b.dataset.go; picked = i;
+    if (!(mode === 'hand' && hand && hand.ready)) mode = 'key';
+    startStage(i);
+  });
   $('epScroll').style.transitionDelay = `${t + 0.6}s`;
   $('epilogue').querySelector('.ep-lights').style.transitionDelay = `${Math.max(2, t - 2.5)}s`;
 }

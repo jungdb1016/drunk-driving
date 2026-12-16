@@ -34,14 +34,14 @@ export const STAGES = [
     feel: '눈이 껌뻑 감기고, 브레이크가 늦게 들고, 사람들이 잔상으로 남아요',
     glass: '소주 한 병(맥주 500㎖ 2~3잔) 정도',
     law: '0.08% 이상 0.2% 미만 · 면허취소, 1~2년 징역 또는 500만~1,000만 원 벌금',
-    fx: { blur: 1.4, double: 18, doubleOpacity: 0.5, sway: 1.8, delay: 220, vignette: 0.45, blinkEvery: 4.5, blinkLen: 1.8, drift: 0.32, glare: 3.3, dim: 0.14, spin: 5, brake: 4.5, trail: 0.86, distort: 0.28, chroma: 0.011, warp: 1.1, prism: 0.035 },
+    fx: { blur: 1.4, double: 18, doubleOpacity: 0.5, sway: 1.8, delay: 220, vignette: 0.45, blinkEvery: 4.5, blinkLen: 1.8, drift: 0.32, glare: 3.3, dim: 0.14, spin: 5, brake: 4.5, trail: 0.86, pedalOnce: true, distort: 0.28, chroma: 0.011, warp: 1.1, prism: 0.035 },
   },
   {
     id: 'drunk',
     bac: '0.20%',
     label: '만취',
     drink: '소주 두 병',
-    feel: '핸들은 거꾸로, 브레이크는 액셀로. 몸이 말을 듣지 않아요',
+    feel: '핸들이 가끔 거꾸로, 브레이크는 액셀로. 몸이 말을 듣지 않아요',
     glass: '소주 두 병 이상(맥주 500㎖ 5~6잔) 정도',
     law: '0.2% 이상 · 면허취소, 2~5년 징역 또는 1,000만~2,000만 원 벌금',
     fx: { blur: 1.8, double: 26, doubleOpacity: 0.55, sway: 2.4, delay: 300, vignette: 0.55, blinkEvery: 4, blinkLen: 2.0, drift: 0.4, glare: 3.7, dim: 0.18, spin: 7, brake: 4, trail: 0.9, reverse: true, pedalSwap: true, distort: 0.4, chroma: 0.017, warp: 1.7, prism: 0.055 },
@@ -68,7 +68,7 @@ export const SEG = Object.fromEntries(SEGMENTS.map((g) => [g.name, g]));
 
 export const COURSE_LENGTH = Math.round(SEG.main2.s0 + 95);               // ≈ 325m
 const C = SEG.main2.s0;                                                    // 두 번째 큰길 시작
-export const SIGNAL = { stop: C + 32, cross: [C + 34, C + 38], head: C + 40, yellowAt: 36, yellowLen: 1.6, redLen: 7 };
+export const SIGNAL = { stop: C + 32, cross: [C + 34, C + 38], head: C + 40, yellowAt: 46, yellowLen: 1.6, redLen: 7 };
 const B = SEG.alley.s0;                                                    // 먹자골목 시작
 export const HAZARDS = [
   { type: 'taxi',     s: 52,     lane: 2.7,  w: 1.8, len: 4.5, name: '비상등 켠 정차 택시', react: true },
