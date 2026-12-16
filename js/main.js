@@ -76,23 +76,43 @@ $('btnCalibOk').onclick = () => { calibRunning = false; startStage(picked); };
 let calibRunning = false;
 function calibLoop() {
   calibRunning = true;
-  let okSince = 0;
+  let twoSince = 0, calibrated = false, bothSince = 0;
+  const done = { left: false, right: false, brake: false };
+  document.querySelectorAll('#practice li').forEach((li) => li.classList.remove('ok', 'now'));
   const tick = (now) => {
     if (!calibRunning) return;
     hand.update(now);
     const two = hand.hands >= 2;
     const st = $('calibStatus');
+    $('calibWheel').style.transform = `rotate(${hand.steer * 110}deg)`;
     if (two) {
-      okSince = okSince || now;
+      twoSince = twoSince || now;
+      // 양손이 0.7초 안정되면 그 자세를 '정면'으로
+      if (!calibrated && now - twoSince > 700) { hand.calibrate(); calibrated = true; }
+      if (calibrated) {
+        if (hand.steer < -0.45) done.left = true;
+        if (hand.steer > 0.45) done.right = true;
+        if (hand.brake > 0.6) done.brake = true;
+      }
       const deg = hand.degrees;
-      st.textContent = hand.brake > 0.5 ? '✋ 브레이크!' : `핸들 ${deg > 0 ? '오른쪽' : deg < 0 ? '왼쪽' : '정면'} ${Math.abs(deg)}°`;
+      st.textContent = !calibrated ? '좋아요, 그대로 잠깐만…' : hand.brake > 0.5 ? '🖐 브레이크!' : `핸들 ${deg > 0 ? '→ 오른쪽' : deg < 0 ? '← 왼쪽' : '정면'} ${Math.abs(deg)}°`;
       st.classList.add('ok');
-      if (now - okSince > 800) $('btnCalibOk').disabled = false;
     } else {
-      okSince = 0;
+      twoSince = 0;
       st.textContent = hand.hands === 1 ? '한 손만 보여요. 양손을 들어주세요' : '양손 주먹을 화면에 보여주세요';
       st.classList.remove('ok');
     }
+    // 연습 체크리스트
+    const order = ['left', 'right', 'brake'];
+    const next = order.find((k) => !done[k]);
+    document.querySelectorAll('#practice li').forEach((li) => {
+      li.classList.toggle('ok', done[li.dataset.k]);
+      li.classList.toggle('now', calibrated && li.dataset.k === next);
+    });
+    const all = order.every((k) => done[k]);
+    if (calibrated && two) bothSince = bothSince || now;
+    // 연습을 다 했거나, 양손 인식 후 12초가 지나면 출발 가능
+    $('btnCalibOk').disabled = !(all || (bothSince && now - bothSince > 12000));
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
@@ -215,7 +235,7 @@ function loop(now) {
     const vk = Math.min(1, v / 6); // 멈춰 있으면 옆으로도 안 감
     const driftNoise = (Math.sin(run.t * 0.43) * 0.7 + Math.sin(run.t * 1.21 + 2) * 0.3) * fx.drift * 2.2;
     const user = run.applied.steer;
-    const MAX_LAT = 3.0; // 핸들 끝까지 돌렸을 때 옆으로 가는 속도(m/s)
+    const MAX_LAT = mode === 'hand' ? 2.4 : 3.0; // 핸들 끝까지 돌렸을 때 옆으로 가는 속도(m/s)
     // 손을 놓았을 때 돌아갈 자리: 차선 가운데, 단 옆에 세워진 차가 있으면 그 차를 비켜선 자리
     let home = F.half / 2;
     for (const h of world.hazards) {

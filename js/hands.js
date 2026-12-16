@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────
 // 노트북 카메라 손 트래킹 (MediaPipe Hand Landmarker)
 // 양손 = 두 손바닥 중심을 잇는 선의 기울기로 조향
-// 한 손 = 손목(0)→중지 뿌리(9) 방향의 기울기로 조향
+// 한 손만 보이면 = 마지막 각도를 유지하며 천천히 풀림
 // 양손 쫙 펴기 = 브레이크 / 손이 사라지면 핸들이 천천히 정중앙으로
 // ─────────────────────────────────────────────
 const VISION_VER = '0.10.14';
@@ -9,9 +9,10 @@ const WASM = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VISION_VER}
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 
 const EMA = 0.2;            // 좌표 떨림 줄이기 (작을수록 부드럽고 느림)
-const MAX_DEG = 80;         // 이 각도에서 핸들 끝까지
+const MAX_DEG = 55;         // 이 각도에서 핸들 끝까지 (대신 가운데는 둔하고, 급하게는 못 돌림)
 const RETURN_PER_SEC = 2.5; // 손이 사라졌을 때 중앙 복원 속도
-const DEADZONE = 0.08;
+const DEADZONE = 0.12;       // 약 10° 이내 기울기는 무시
+const SLEW = 1.8;            // 핸들이 1초에 움직일 수 있는 최대 폭 (갑자기 확 꺾이지 않게)
 
 // 손 21개 관절 연결선
 const CONNECTIONS = [
@@ -35,7 +36,10 @@ export class HandWheel {
     this.lastSeen = 0;
     this._lastVideoTime = -1;
     this._lastNow = 0;
-    this._sm = {};           // EMA로 다듬은 좌표 (왼쪽/오른쪽/한손)
+    this._sm = {};           // EMA로 다듬은 좌표 (왼쪽/오른쪽)
+    this.neutral = 0;        // 정면 기준 각도 (준비 화면에서 잡음)
+    this.rawDeg = 0;         // 보정 전 각도
+    this._target = 0;
   }
 
   get degrees() { return Math.round(this.steer * MAX_DEG); }
@@ -85,11 +89,17 @@ export class HandWheel {
 
     if (this.hands === 0) {
       // 손을 놓으면 실제 핸들처럼 서서히 정중앙으로
-      const k = Math.exp(-RETURN_PER_SEC * dt);
-      this.steer *= k;
+      this._target *= Math.exp(-RETURN_PER_SEC * dt);
       this.brake = 0;
-      if (Math.abs(this.steer) < 0.005) this.steer = 0;
+    } else if (this.hands === 1) {
+      // 한 손만 보이면 마지막 각도를 유지하며 천천히 풀림 (갑자기 튀지 않게)
+      this._target *= Math.exp(-0.8 * dt);
+      this.brake = 0;
     }
+    // 핸들은 정해진 속도 이상으로 돌아가지 않음
+    const d = this._target - this.steer;
+    this.steer += Math.sign(d) * Math.min(Math.abs(d), SLEW * dt);
+    if (Math.abs(this.steer) < 0.005 && this._target === 0) this.steer = 0;
   }
 
   _read(lms, now) {
@@ -104,30 +114,24 @@ export class HandWheel {
       palm: P(h, 9), wrist: P(h, 0), open: openness(h),
     })).sort((a, b) => a.palm.x - b.palm.x);
 
-    let target;
-    if (hands.length >= 2) {
-      const [L, R] = hands;
-      const l = this._ema('L', L.palm), r = this._ema('R', R.palm);
-      delete this._sm.W; delete this._sm.M;
-      // 오른손이 내려가면 오른쪽으로 회전
-      const ang = Math.atan2(r.y - l.y, r.x - l.x) * 180 / Math.PI;
-      target = ang / MAX_DEG;
-      const open = (L.open + R.open) / 2;
-      this.brake = clamp((open - 0.55) / 0.25, 0, 1);
-    } else {
-      const h = hands[0];
-      const w = this._ema('W', h.wrist), m = this._ema('M', h.palm);
-      delete this._sm.L; delete this._sm.R;
-      // 손을 세웠을 때(손목 아래, 중지 뿌리 위) 0°, 오른쪽으로 기울이면 +
-      const ang = Math.atan2(m.x - w.x, w.y - m.y) * 180 / Math.PI;
-      target = ang / MAX_DEG;
-      this.brake = 0;
-    }
-    target = clamp(target, -1, 1);
-    // 가운데 부근은 둔하게, 크게 돌릴수록 확실하게 (미세 떨림에 차가 흔들리지 않도록)
-    target = Math.abs(target) < DEADZONE ? 0 : Math.sign(target) * Math.pow((Math.abs(target) - DEADZONE) / (1 - DEADZONE), 1.5);
-    this.steer = target;
+    if (hands.length < 2) return; // 한 손일 땐 update()에서 마지막 각도를 유지
+    const [L, R] = hands;
+    const l = this._ema('L', L.palm), r = this._ema('R', R.palm);
+    // 오른손이 내려가면 오른쪽으로 회전. 두 손 순서가 뒤바뀌어도 ±90° 안으로 접어서 튀지 않게
+    let ang = Math.atan2(r.y - l.y, r.x - l.x) * 180 / Math.PI;
+    if (ang > 90) ang -= 180;
+    if (ang < -90) ang += 180;
+    this.rawDeg = ang;
+    let target = clamp((ang - this.neutral) / MAX_DEG, -1, 1);
+    // 가운데 부근은 둔하게, 크게 돌릴수록 확실하게
+    target = Math.abs(target) < DEADZONE ? 0 : Math.sign(target) * Math.pow((Math.abs(target) - DEADZONE) / (1 - DEADZONE), 1.25);
+    this._target = target;
+    const open = (L.open + R.open) / 2;
+    this.brake = clamp((open - 0.55) / 0.25, 0, 1);
   }
+
+  // 지금 손 기울기를 '정면'으로 삼음
+  calibrate() { this.neutral = clamp(this.rawDeg, -25, 25); }
 
   _ema(key, p) {
     const s = this._sm[key];

@@ -360,3 +360,13 @@ body.gnb-preview::before { content: 'hankookilbo  ·  공통 GNB 자리 (로고 
 .ep-cta:hover { transform: translateY(-2px); }
 
 .ep-cap { margin-bottom: 14px; padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); font-size: 14px; color: #cfd2d8; letter-spacing: .02em; }
+
+/* 손 연습 */
+.calib-wheel { position: absolute; left: 50%; bottom: 52px; width: 92px; height: 92px; margin-left: -46px; opacity: .9; filter: drop-shadow(0 2px 6px rgba(0,0,0,.6)); transition: transform .05s linear; }
+.practice { list-style: none; display: grid; gap: 8px; margin: 18px auto 0; max-width: 420px; text-align: left; }
+.practice li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1.5px solid rgba(255,255,255,.1); font-weight: 700; transition: background .2s, border-color .2s; }
+.practice li i { font-style: normal; font-size: 20px; width: 52px; flex: none; text-align: center; white-space: nowrap; letter-spacing: -4px; }
+.practice li small { margin-left: 6px; font-weight: 400; color: var(--mute); font-size: 12px; }
+.practice li.now { border-color: var(--accent); background: rgba(255,197,49,.1); animation: nudge 1.4s ease-in-out infinite; }
+.practice li.ok { border-color: #4ade80; background: rgba(74,222,128,.12); }
+.practice li.ok::after { content: '✓'; margin-left: auto; color: #4ade80; font-size: 20px; }

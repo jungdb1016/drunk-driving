@@ -64,18 +64,24 @@
   <!-- 2. 손 인식 준비 -->
   <section id="calib" class="screen">
     <div class="calib-inner">
-      <h2>양손으로 핸들을 잡아주세요</h2>
-      <p class="sub">카메라 앞에서 <b>양손 주먹</b>을 쥐고, 핸들의 10시·2시 방향을 잡듯 들어 올리세요. 한 손만 보일 땐 손을 좌우로 기울여 조향할 수 있어요.</p>
+      <h2>운전 연습부터 해볼게요</h2>
+      <p class="sub">카메라 앞에서 <b>양손 주먹</b>을 쥐고, 핸들의 10시·2시 방향을 잡듯 들어 올리세요.<br />손을 편하게 든 지금 자세가 <b>정면</b>이 됩니다.</p>
       <div class="calib-stage">
         <canvas id="calibPreview" width="480" height="360"></canvas>
+        <svg class="calib-wheel" id="calibWheel" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="7" />
+          <path d="M12 54 Q50 46 88 54 M50 58 L50 90" stroke="rgba(255,255,255,.85)" stroke-width="7" fill="none" />
+          <rect x="46" y="6" width="8" height="9" rx="2" fill="#ffc531" />
+        </svg>
         <div class="calib-status" id="calibStatus">카메라를 준비하고 있어요…</div>
       </div>
-      <ul class="howto">
-        <li><i>↻</i><span>두 손을 핸들처럼 <b>돌리면</b> 방향 전환</span></li>
-        <li><i>✋</i><span>양손을 <b>쫙 펴면</b> 브레이크</span></li>
-      </ul>
+      <ol class="practice" id="practice">
+        <li data-k="left"><i>↺</i><span>왼쪽으로 돌려보세요</span></li>
+        <li data-k="right"><i>↻</i><span>오른쪽으로 돌려보세요</span></li>
+        <li data-k="brake"><i>🖐🖐</i><span>양손을 쫙 펴보세요<small>브레이크</small></span></li>
+      </ol>
       <div class="btns">
-        <button class="btn primary" id="btnCalibOk" disabled>준비됐어요</button>
+        <button class="btn primary" id="btnCalibOk" disabled>연습 끝! 출발하기</button>
         <button class="btn text" id="btnCalibSkip">카메라 없이 하기</button>
       </div>
     </div>
