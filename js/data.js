@@ -14,7 +14,7 @@ export const STAGES = [
     feel: '먼저 맨정신으로 같은 길을 달려 보세요',
     glass: '',
     law: '술을 마시지 않은 상태',
-    fx: { blur: 0, double: 0, doubleOpacity: 0, sway: 0, delay: 0, vignette: 0.05, blinkEvery: 0, blinkLen: 0, drift: 0, glare: 1, dim: 0, spin: 0, brake: 16, trail: 0 },
+    fx: { blur: 0, double: 0, doubleOpacity: 0, sway: 0, delay: 0, vignette: 0.05, blinkEvery: 0, blinkLen: 0, drift: 0, glare: 1, dim: 0, spin: 0, brake: 16, trail: 0, distort: 0, chroma: 0, warp: 0, prism: 0 },
   },
   {
     id: 'stop',
@@ -24,7 +24,7 @@ export const STAGES = [
     feel: '판단이 느려지고, 움직이는 것을 놓치기 시작해요',
     glass: '소주 한두 잔(맥주 500㎖ 1잔) 정도',
     law: '0.03% 이상 0.08% 미만 · 면허정지, 1년 이하 징역 또는 500만 원 이하 벌금',
-    fx: { blur: 0.8, double: 6, doubleOpacity: 0.25, sway: 0.8, delay: 200, vignette: 0.2, blinkEvery: 0, blinkLen: 0, drift: 0.1, glare: 1.7, dim: 0.05, spin: 1.2, brake: 9, trail: 0 },
+    fx: { blur: 0.5, double: 5, doubleOpacity: 0.3, sway: 0.6, delay: 90, vignette: 0.2, blinkEvery: 0, blinkLen: 0, drift: 0.1, glare: 1.7, dim: 0.05, spin: 1.0, brake: 10, trail: 0, distort: 0.12, chroma: 0.004, warp: 0.4, prism: 0.012 },
   },
   {
     id: 'revoke',
@@ -34,7 +34,7 @@ export const STAGES = [
     feel: '눈이 껌뻑 감기고, 브레이크가 늦게 들고, 사람들이 잔상으로 남아요',
     glass: '소주 한 병(맥주 500㎖ 2~3잔) 정도',
     law: '0.08% 이상 0.2% 미만 · 면허취소, 1~2년 징역 또는 500만~1,000만 원 벌금',
-    fx: { blur: 2.6, double: 20, doubleOpacity: 0.45, sway: 2.6, delay: 520, vignette: 0.52, blinkEvery: 4.5, blinkLen: 1.8, drift: 0.42, glare: 3.3, dim: 0.17, spin: 6.5, brake: 4.5, trail: 0.86 },
+    fx: { blur: 1.4, double: 18, doubleOpacity: 0.5, sway: 1.8, delay: 220, vignette: 0.45, blinkEvery: 4.5, blinkLen: 1.8, drift: 0.32, glare: 3.3, dim: 0.14, spin: 5, brake: 4.5, trail: 0.86, distort: 0.28, chroma: 0.011, warp: 1.1, prism: 0.035 },
   },
   {
     id: 'drunk',
@@ -44,7 +44,7 @@ export const STAGES = [
     feel: '핸들은 거꾸로, 브레이크는 액셀로. 몸이 말을 듣지 않아요',
     glass: '소주 두 병 이상(맥주 500㎖ 5~6잔) 정도',
     law: '0.2% 이상 · 면허취소, 2~5년 징역 또는 1,000만~2,000만 원 벌금',
-    fx: { blur: 3.0, double: 24, doubleOpacity: 0.48, sway: 3.0, delay: 600, vignette: 0.6, blinkEvery: 4, blinkLen: 2.0, drift: 0.5, glare: 3.7, dim: 0.2, spin: 8, brake: 4, trail: 0.9, reverse: true, pedalSwap: true },
+    fx: { blur: 1.8, double: 26, doubleOpacity: 0.55, sway: 2.4, delay: 300, vignette: 0.55, blinkEvery: 4, blinkLen: 2.0, drift: 0.4, glare: 3.7, dim: 0.18, spin: 7, brake: 4, trail: 0.9, reverse: true, pedalSwap: true, distort: 0.4, chroma: 0.017, warp: 1.7, prism: 0.055 },
   },
 ];
 

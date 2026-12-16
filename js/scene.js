@@ -42,13 +42,72 @@ export class World {
     this._buildCrowd();
     this._buildSignal();
     this._buildHazards();
+    this._buildGoggle();
     this.resize();
+  }
+
+  // 음주체험 고글처럼: 렌즈 왜곡 + 상이 옆으로 밀림(프리즘) + 겹침 + 색 번짐 + 일렁임
+  _buildGoggle() {
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
+    this.postScene = new THREE.Scene();
+    this.postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.goggle = new THREE.ShaderMaterial({
+      uniforms: {
+        tDiffuse: { value: this.rt.texture },
+        uDistort: { value: 0 }, uChroma: { value: 0 }, uWarp: { value: 0 },
+        uShift: { value: new THREE.Vector2() }, uDouble: { value: 0 }, uDoubleAmt: { value: 0 },
+        uTime: { value: 0 }, uAspect: { value: 1 },
+      },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `
+        uniform sampler2D tDiffuse;
+        uniform float uDistort, uChroma, uWarp, uDouble, uDoubleAmt, uTime, uAspect;
+        uniform vec2 uShift;
+        varying vec2 vUv;
+        vec3 samp(vec2 uv) {
+          if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec3(0.0);
+          return texture2D(tDiffuse, uv).rgb;
+        }
+        void main() {
+          vec2 c = vUv - 0.5;
+          c.x *= uAspect;
+          float r2 = dot(c, c);
+          // 볼록렌즈처럼 가장자리가 휘어짐 (가장자리를 살짝 확대해 빈 곳이 안 보이게)
+          c *= (1.0 + uDistort * r2) / (1.0 + uDistort * 0.25);
+          c.x /= uAspect;
+          vec2 uv = 0.5 + c;
+          // 물속처럼 일렁임
+          uv.x += uWarp * 0.006 * sin(uv.y * 7.0 + uTime * 1.3);
+          uv.y += uWarp * 0.005 * sin(uv.x * 6.0 + uTime * 0.9);
+          // 프리즘: 보이는 위치가 실제보다 옆으로 밀려 있음
+          uv += uShift;
+          vec2 ca = (uv - 0.5) * uChroma;
+          vec3 col = vec3(samp(uv + ca).r, samp(uv).g, samp(uv - ca).b);
+          // 겹쳐 보임
+          vec2 d = vec2(uDouble, uDouble * 0.15);
+          vec3 col2 = vec3(samp(uv + d + ca).r, samp(uv + d).g, samp(uv + d - ca).b);
+          col = mix(col, max(col, col2), uDoubleAmt);
+          gl_FragColor = vec4(col, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+      depthTest: false, depthWrite: false,
+    });
+    this.goggle.toneMapped = true;
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.goggle);
+    quad.frustumCulled = false;
+    this.postScene.add(quad);
   }
 
   resize() {
     const w = this.canvas.clientWidth || window.innerWidth;
     const h = this.canvas.clientHeight || window.innerHeight;
     this.renderer.setSize(w, h, false);
+    if (this.rt) {
+      const pr = this.renderer.getPixelRatio();
+      this.rt.setSize(Math.round(w * pr), Math.round(h * pr));
+      this.goggle.uniforms.uAspect.value = w / h;
+    }
     this.camera.aspect = w / h;
     this.camera.fov = w / h < 1 ? 80 : 62;
     this.camera.updateProjectionMatrix();
@@ -416,9 +475,26 @@ export class World {
     const k = 1 + (fx.glare - 1) * 0.6;
     this.glares.forEach((g) => g.sprite.scale.set(g.base * k, g.base * k * (g.sy || 1), 1));
     this.blinkers.forEach((b) => { b.material.opacity = Math.floor(t * 1.6) % 2 === 0 ? 1 : 0.05; });
+    const u = this.goggle.uniforms;
+    u.uTime.value = t;
+    u.uDistort.value = fx.distort || 0;
+    u.uChroma.value = fx.chroma || 0;
+    u.uWarp.value = fx.warp || 0;
+    // 프리즘 밀림: 한쪽으로 치우친 채 천천히 오감
+    const p = fx.prism || 0;
+    u.uShift.value.set(p * (0.6 + 0.4 * Math.sin(t * 0.27)), p * 0.25 * Math.sin(t * 0.19 + 1));
+    // 겹침 간격(px → 화면 비율), 천천히 벌어졌다 좁혀짐
+    const w = this.canvas.clientWidth || window.innerWidth;
+    u.uDouble.value = (fx.double || 0) / w * (0.6 + 0.4 * Math.sin(t * 0.6));
+    u.uDoubleAmt.value = fx.doubleOpacity || 0;
   }
 
-  render() { this.renderer.render(this.scene, this.camera); }
+  render() {
+    this.renderer.setRenderTarget(this.rt);
+    this.renderer.render(this.scene, this.camera);
+    this.renderer.setRenderTarget(null);
+    this.renderer.render(this.postScene, this.postCam);
+  }
 }
 
 // ── 지오메트리 도우미 ─────────────────────────

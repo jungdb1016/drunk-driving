@@ -170,7 +170,7 @@ function loop(now) {
   const gain = 1 + fx.drift * 0.8;
   // 만취: 핸들이 생각과 반대로 꺾임
   const dirSign = fx.reverse ? -1 : 1;
-  run.applied.steer += (delayed.steer * gain * dirSign - run.applied.steer) * Math.min(1, dt * 8);
+  run.applied.steer += (delayed.steer * gain * dirSign - run.applied.steer) * Math.min(1, dt * 14);
   run.applied.brake = delayed.brake;
   if (fx.reverse && !run.revNoticed && run.started && Math.abs(delayed.steer) > 0.3) {
     run.revNoticed = true; toast('어?!', '핸들이 반대로 꺾여요');
@@ -187,27 +187,26 @@ function loop(now) {
     else if (run.speed > target) run.speed = Math.max(target, run.speed - 4 * dt);
     else run.speed = Math.min(target, run.speed + 3 * dt);
 
-    // 차의 방향(psi, 도로 대비) = 핸들 − 도로가 꺾이는 만큼 + 취기로 인한 쏠림
-    // 회전 구간에서는 핸들을 계속 돌리고 있어야 길을 따라감
+    // 조향: 핸들을 돌린 만큼 바로 옆으로 움직임(직관적), 손을 떼면 차선 가운데로 복귀
+    // 꺾이는 길은 자동으로 따라감 → 어려움은 취기(지연·쏠림·시야)에서만 생김
     const F = frame(run.s);
     const v = run.speed;
-    const driftNoise = (Math.sin(run.t * 0.43) * 0.7 + Math.sin(run.t * 1.21 + 2) * 0.3) * fx.drift;
-    // 운전 보조: 길이 꺾이는 만큼은 자동으로 따라가고, 손을 떼면 차선 가운데로 살짝 돌아옴
-    // → 맨정신이면 쉽게 달리고, 차이는 취기(반응 지연·쏠림·시야)에서만 생기도록
+    const vk = Math.min(1, v / 6); // 멈춰 있으면 옆으로도 안 감
+    const driftNoise = (Math.sin(run.t * 0.43) * 0.7 + Math.sin(run.t * 1.21 + 2) * 0.3) * fx.drift * 2.2;
     const user = run.applied.steer;
-    const G = 0.045; // 조향 민감도 (작을수록 둔함)
-    const follow = F.k / G;
-    const keep = (-(run.lane - F.half / 2) * 0.35 - run.psi * 1.0) * (Math.abs(user) > 0.15 ? 0.25 : 1);
-    run.psi += ((user + follow + keep) * v * G - F.k * v - run.psi * 1.6 + driftNoise * 1.6 * (v / ROAD.speed)) * dt;
-    run.psi = clamp(run.psi, -1.2, 1.2);
-    run.lane += v * Math.sin(run.psi) * dt;
-    run.s += v * Math.cos(run.psi) * dt;
+    const MAX_LAT = 3.0; // 핸들 끝까지 돌렸을 때 옆으로 가는 속도(m/s)
+    let latTarget = Math.abs(user) > 0.08 ? user * MAX_LAT : -(run.lane - F.half / 2) * 0.9;
+    latTarget = (latTarget + driftNoise) * vk;
+    run.lat = (run.lat || 0) + (latTarget - (run.lat || 0)) * Math.min(1, dt * 7);
+    run.lane += run.lat * dt;
+    run.psi = Math.atan2(run.lat, Math.max(4, v)); // 화면 방향만 살짝 틀어줌
+    run.s += v * dt;
 
     // 연석 넘음
     const lim = F.half - 0.4;
     if (Math.abs(run.lane) > lim) {
       run.lane = Math.sign(run.lane) * lim;
-      run.psi *= 0.3;
+      run.lat = 0;
       if (!run.offNow) { run.offroad++; run.offNow = true; bump(); toast('인도 침범', '연석을 들이받았어요'); run.speed *= 0.7; }
     } else if (Math.abs(run.lane) < lim - 0.4) run.offNow = false;
     if (run.lane < 0.9) run.centerTime += dt;
@@ -228,7 +227,7 @@ function loop(now) {
   // HUD
   $('hudSpeed').textContent = Math.round(run.speed * 3.6);
   // 핸들은 실제처럼 최대 ±135° 회전
-  const wdeg = inp.steer * 135;
+  const wdeg = inp.steer * 110;
   $('wheel').style.transform = `translateX(-50%) rotate(${wdeg.toFixed(1)}deg)`;
   updateControls(inp, wdeg);
   // 내비게이션 안내
@@ -317,8 +316,8 @@ function readInput(now) {
   const dir = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0);
   // 키보드는 누르는 동안 천천히 돌아가고(최대 절반), 떼면 천천히 풀림
   const kdt = Math.min(0.05, (now - (readInput.last || now)) / 1000); readInput.last = now;
-  keySteer += ((dir * 0.5) - keySteer) * Math.min(1, kdt * (dir ? 2.2 : 5));
-  const steer = pointerSteer !== null ? pointerSteer * 0.6 : keySteer;
+  keySteer += ((dir * 0.8) - keySteer) * Math.min(1, kdt * (dir ? 9 : 12));
+  const steer = pointerSteer !== null ? pointerSteer * 0.8 : keySteer;
   const brake = keys[' '] || keys.ArrowDown || twoFinger ? 1 : 0;
   return { steer, brake };
 }
@@ -409,16 +408,14 @@ function applyScreenFx(fx) {
   const ang = spin * surge * (Math.sin(t * 0.33) * 0.7 + Math.sin(t * 0.91 + 1) * 0.3);
   const sc = 1 + spin * 0.014 * surge;
   v.style.transform = spin ? `rotate(${ang.toFixed(2)}deg) scale(${sc.toFixed(3)})` : 'none';
+  // 잔상: 이전 장면 위에 새 장면을 옅게 덧칠 → 사람·불빛이 꼬리를 남김
   const g = $('ghost');
-  if (fx.double) {
-    // 잔상: 이전 장면 위에 새 장면을 옅게 덧칠 → 움직이는 사람·불빛이 꼬리를 남김
-    ghostCtx.globalAlpha = fx.trail ? 1 - fx.trail : 1;
+  if (fx.trail) {
+    ghostCtx.globalAlpha = 1 - fx.trail;
     ghostCtx.drawImage($('gl'), 0, 0, g.width, g.height);
     ghostCtx.globalAlpha = 1;
-    const k = 0.6 + 0.4 * Math.sin(t * 0.6);
-    g.style.opacity = fx.doubleOpacity;
-    // 겹친 상이 옆으로 밀리면서 살짝 더 돌아감
-    g.style.transform = `translate(${(fx.double * k).toFixed(1)}px, ${(fx.double * 0.25 * Math.sin(t * 0.4)).toFixed(1)}px) rotate(${(spin * 0.45 * Math.sin(t * 0.5 + 2)).toFixed(2)}deg) scale(1.02)`;
+    g.style.opacity = 0.55;
+    g.style.transform = 'none';
   } else g.style.opacity = 0;
   $('vignette').style.opacity = fx.vignette * (0.85 + 0.15 * Math.sin(t * 0.7));
 }
