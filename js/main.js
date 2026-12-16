@@ -3,6 +3,8 @@ import { World } from './scene.js';
 import { HandWheel, cameraErrorMessage } from './hands.js';
 
 const $ = (id) => document.getElementById(id);
+// 주소 끝에 #gnb를 붙이면 한국일보 공통 상단바 자리를 가짜 바로 보여줌 (겹침 점검용)
+if (location.hash === '#gnb') document.body.classList.add('gnb-preview');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // ── 상태 ─────────────────────────────────────

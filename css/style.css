@@ -339,3 +339,10 @@ br.m { display: none; }
 @keyframes recbob { 50% { translate: 0 -3px; } }
 .lv.rec .n { visibility: hidden; }
 .lv .done { top: 10px; }
+
+/* 한국일보 공통 GNB 자리 미리보기 (#gnb) */
+body.gnb-preview::before { content: 'hankookilbo  ·  공통 GNB 자리 (로고 · 공유)'; position: fixed; top: 0; left: 0; right: 0; height: var(--gnb); z-index: 9999; display: flex; align-items: center; padding: 0 20px; font: 700 15px 'Noto Sans KR', sans-serif; color: #111; background: rgba(255,255,255,.9); border-bottom: 2px dashed #e00; pointer-events: none; }
+@media (max-width: 600px) {
+  .warn { top: 46%; }
+  .speed { z-index: 2; }
+}
