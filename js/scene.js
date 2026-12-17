@@ -22,6 +22,9 @@ export class World {
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     this.quality = Math.min(window.devicePixelRatio || 1, 1.25); // 느리면 자동으로 낮춤
+    // 그래픽카드가 화면을 잠깐 놓쳐도(컨텍스트 손실) 멈추지 않고 복구되게
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; }, false);
+    canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.resize(); }, false);
     this.renderer.setPixelRatio(this.quality);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -539,6 +542,7 @@ export class World {
   }
 
   render() {
+    if (this.lost) return;
     const R = this.renderer;
     R.setRenderTarget(this.rt);
     R.render(this.scene, this.camera);

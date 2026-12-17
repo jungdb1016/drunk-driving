@@ -23,8 +23,9 @@ self.onmessage = async (e) => {
         minHandDetectionConfidence: 0.5,
         minTrackingConfidence: 0.5,
       });
-      try { landmarker = await HandLandmarker.createFromOptions(fileset, opts('GPU')); }
-      catch (err) { landmarker = await HandLandmarker.createFromOptions(fileset, opts('CPU')); }
+      // 3D 화면과 그래픽카드를 다투지 않도록 CPU로 (별도 작업 공간이라 화면은 끊기지 않음)
+      try { landmarker = await HandLandmarker.createFromOptions(fileset, opts('CPU')); }
+      catch (err) { landmarker = await HandLandmarker.createFromOptions(fileset, opts('GPU')); }
       self.postMessage({ type: 'ready' });
     } catch (err) {
       self.postMessage({ type: 'error', message: String(err && err.message || err) });
