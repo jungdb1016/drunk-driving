@@ -1,6 +1,7 @@
 import { STAGES, ROAD, COURSE_LENGTH, SIGNAL, GLASS_NOTE, SEG, frame, targetSpeed } from './data.js';
 import { World } from './scene.js';
 import { HandWheel, cameraErrorMessage } from './hands.js';
+import { Sfx } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 // 주소 끝에 #gnb를 붙이면 한국일보 공통 상단바 자리를 가짜 바로 보여줌 (겹침 점검용)
@@ -144,7 +145,7 @@ function beginDrive() {
   world.resetHazards();
   resetGlass();
   $('warn').className = 'warn';
-  if (audio) audio.gain.gain.value = 0.05;
+  if (audio) audio.resume();
   const fx = STAGES[stageIdx].fx;
   $('hudStage').textContent = `${STAGES[stageIdx].bac} ${STAGES[stageIdx].label}`;
   document.querySelector('.cam-mini').style.display = mode === 'hand' ? 'block' : 'none';
@@ -209,6 +210,9 @@ function loop(now) {
   if (run.started) {
     // 속도: 회전·먹자골목에선 자동 감속(30km/h), 브레이크는 직접
     const target = targetSpeed(run.s);
+    // 브레이크 끼익: 실제로 브레이크가 들어가는 순간, 달리고 있을 때만
+    if (audio && run.applied.brake > 0.2 && !(run.prevApplied > 0.2) && run.speed > 2.5 && !run.swapNow) audio.brake(run.speed);
+    run.prevApplied = run.applied.brake;
     // 페달 헷갈림: 소주 두 병은 내내, 소주 한 병은 먹자골목 이후 딱 한 번(약 1.2초)
     if (fx.pedalOnce && !run.pedalOnceUsed && run.applied.brake > 0.2 && run.s > SEG.turnR.s1) { run.pedalOnceUsed = true; run.pedalOnceT = 1.2; }
     run.pedalOnceT = Math.max(0, (run.pedalOnceT || 0) - dt);
@@ -285,7 +289,6 @@ function loop(now) {
     $('handHud').className = 'hand-hud ' + hand.status;
     $('handHud').innerHTML = `<b>${lbl}</b><span>핸들 ${deg > 0 ? '→' : deg < 0 ? '←' : ''} ${Math.abs(deg)}°${hand.brake > 0.5 ? ' · 브레이크' : ''}</span>`;
   }
-  if (audio) audio.engine.frequency.value = 40 + run.speed * 2.4;
 
   if (run.s >= COURSE_LENGTH) return finishStage();
   requestAnimationFrame(loop);
@@ -324,7 +327,7 @@ function updateWarn(inp) {
     w = { kind: 'info', what: '🚦 곧 신호등', d: toStop, low: true };
   }
   const el = $('warn');
-  if (!w) { el.className = 'warn'; return; }
+  if (!w) { el.className = 'warn'; run.warnKey = null; return; }
   // 손은 폈는데 차는 아직… / 브레이크가 아니라 액셀 → 상태를 그대로 보여줌
   let sub = w.kind === 'info' ? '속도를 줄일 준비를 하세요' : warnText(w.kind), state = '';
   if (w.kind === 'brake' && run.speed < 1.5) {
@@ -341,6 +344,10 @@ function updateWarn(inp) {
   const html = `<b>⚠ 주의! ${w.what}</b><span>${sub}</span>`;
   if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
   el.className = `warn on ${w.kind} ${state} ${w.d < 15 ? 'near' : ''} ${w.low ? 'low' : ''}`;
+  // 새 경고가 뜰 때 한 번만 소리 (눈이 감겨 있어도 소리는 들림)
+  const key = w.kind + w.what;
+  if (audio && key !== run.warnKey && state !== 'ok') { w.kind === 'info' ? audio.chime() : audio.warn(w.d < 15); }
+  run.warnKey = key;
 }
 
 // ── 앞유리 금: 부딪힐수록 더 크게, 더 많이 ─────────
@@ -639,7 +646,6 @@ function finishStage() {
     blind: run.blindDist,
   };
   results[stageIdx] = r;
-  if (audio) audio.engine.frequency.value = 30, audio.gain.gain.value = 0;
   showFinal(r);
 }
 
@@ -676,7 +682,6 @@ function showFinal(r) {
     picked = i;
     if (mode === 'hand' && hand && hand.ready) startStage(i);
     else { mode = 'key'; startStage(i); }
-    if (audio) audio.gain.gain.value = 0.05;
   });
 
   buildEpilogue(r);
@@ -752,9 +757,19 @@ document.querySelectorAll('[data-share]').forEach((b) => b.addEventListener('cli
 function toastOnce(btn, msg) { const o = btn.textContent; btn.textContent = '✓'; btn.title = msg; setTimeout(() => (btn.textContent = o), 1200); }
 
 // ── 소리 ─────────────────────────────────────
-// 소리 없음 (요청에 따라 모든 소리 제거)
-function initAudio() {}
+// 효과음만 (브레이크·유리 깨짐·경고음) — 계속 깔리는 소리 없음
+let muted = false;
+function initAudio() {
+  if (audio) { audio.resume(); return; }
+  try { audio = new Sfx(); audio.setMuted(muted); } catch (e) { audio = null; }
+}
+$('btnMute').onclick = (e) => {
+  e.stopPropagation();
+  muted = !muted;
+  $('btnMute').textContent = muted ? '🔇' : '🔊';
+  if (audio) audio.setMuted(muted);
+};
 function shake() { const d = $('drive'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); }
 function crash() { shake(); crashFx(); }
-function crashFx() { flash(); if (navigator.vibrate) navigator.vibrate(200); }
-function bump() {}
+function crashFx() { flash(); if (audio) audio.crash(); if (navigator.vibrate) navigator.vibrate(200); }
+function bump() { if (audio) audio.bump(); }
