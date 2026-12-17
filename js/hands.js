@@ -79,7 +79,9 @@ export class HandWheel {
     if (!this.ready || this.video.readyState < 2) return;
 
     // 같은 카메라 프레임이면 새로 읽지 않고 복원만 처리
-    if (this.video.currentTime !== this._lastVideoTime) {
+    // 손 인식은 초당 최대 약 25번만 (매 화면마다 하면 무거움)
+    if (this.video.currentTime !== this._lastVideoTime && now - (this._lastDetect || 0) > 38) {
+      this._lastDetect = now;
       this._lastVideoTime = this.video.currentTime;
       const res = this.landmarker.detectForVideo(this.video, now);
       this._lms = res.landmarks || [];

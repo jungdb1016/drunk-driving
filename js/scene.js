@@ -20,8 +20,9 @@ const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 export class World {
   constructor(canvas) {
     this.canvas = canvas;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    this.quality = Math.min(window.devicePixelRatio || 1, 1.25); // 느리면 자동으로 낮춤
+    this.renderer.setPixelRatio(this.quality);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.1;
@@ -48,21 +49,29 @@ export class World {
 
   // 음주체험 고글처럼: 렌즈 왜곡 + 상이 옆으로 밀림(프리즘) + 겹침 + 색 번짐 + 일렁임
   _buildGoggle() {
-    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
+    // 장면 → rt(장면) → [고글 효과 + 흐림 + 잔상] → out[0/1] 번갈아 → 화면
+    // 흐림·잔상을 그래픽카드 안에서 처리 (CSS 필터·캔버스 복사보다 훨씬 가벼움)
+    const opt = { type: THREE.HalfFloatType, depthBuffer: false };
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 2 });
+    this.outs = [new THREE.WebGLRenderTarget(4, 4, opt), new THREE.WebGLRenderTarget(4, 4, opt)];
+    this.outIdx = 0;
     this.postScene = new THREE.Scene();
+    this.copyScene = new THREE.Scene();
     this.postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
     this.goggle = new THREE.ShaderMaterial({
       uniforms: {
-        tDiffuse: { value: this.rt.texture },
+        tDiffuse: { value: this.rt.texture }, tPrev: { value: null },
         uDistort: { value: 0 }, uChroma: { value: 0 }, uWarp: { value: 0 },
         uShift: { value: new THREE.Vector2() }, uDouble: { value: 0 }, uDoubleAmt: { value: 0 },
-        uTime: { value: 0 }, uAspect: { value: 1 },
+        uTime: { value: 0 }, uAspect: { value: 1 }, uBlur: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) },
+        uDim: { value: 0 }, uTrail: { value: 0 },
       },
-      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      vertexShader: vs,
       fragmentShader: `
-        uniform sampler2D tDiffuse;
-        uniform float uDistort, uChroma, uWarp, uDouble, uDoubleAmt, uTime, uAspect;
-        uniform vec2 uShift;
+        uniform sampler2D tDiffuse, tPrev;
+        uniform float uDistort, uChroma, uWarp, uDouble, uDoubleAmt, uTime, uAspect, uBlur, uDim, uTrail;
+        uniform vec2 uShift, uRes;
         varying vec2 vUv;
         vec3 samp(vec2 uv) {
           if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec3(0.0);
@@ -72,31 +81,67 @@ export class World {
           vec2 c = vUv - 0.5;
           c.x *= uAspect;
           float r2 = dot(c, c);
-          // 볼록렌즈처럼 가장자리가 휘어짐 (가장자리를 살짝 확대해 빈 곳이 안 보이게)
-          c *= (1.0 + uDistort * r2) / (1.0 + uDistort * 0.25);
+          c *= (1.0 + uDistort * r2) / (1.0 + uDistort * 0.25);   // 볼록렌즈 왜곡
           c.x /= uAspect;
           vec2 uv = 0.5 + c;
-          // 물속처럼 일렁임
-          uv.x += uWarp * 0.006 * sin(uv.y * 7.0 + uTime * 1.3);
+          uv.x += uWarp * 0.006 * sin(uv.y * 7.0 + uTime * 1.3); // 일렁임
           uv.y += uWarp * 0.005 * sin(uv.x * 6.0 + uTime * 0.9);
-          // 프리즘: 보이는 위치가 실제보다 옆으로 밀려 있음
-          uv += uShift;
+          uv += uShift;                                           // 프리즘 밀림
           vec2 ca = (uv - 0.5) * uChroma;
           vec3 col = vec3(samp(uv + ca).r, samp(uv).g, samp(uv - ca).b);
+          // 흐림: 주변 6점 평균
+          if (uBlur > 0.01) {
+            vec2 px = uBlur / uRes;
+            vec3 acc = col;
+            for (int i = 0; i < 6; i++) {
+              float a = float(i) * 1.0472 + 0.5;
+              acc += samp(uv + vec2(cos(a), sin(a)) * px);
+            }
+            col = acc / 7.0;
+          }
           // 겹쳐 보임
-          vec2 d = vec2(uDouble, uDouble * 0.15);
-          vec3 col2 = vec3(samp(uv + d + ca).r, samp(uv + d).g, samp(uv + d - ca).b);
-          col = mix(col, max(col, col2), uDoubleAmt);
+          if (uDoubleAmt > 0.0) {
+            vec3 col2 = samp(uv + vec2(uDouble, uDouble * 0.15));
+            col = mix(col, max(col, col2), uDoubleAmt);
+          }
+          col *= 1.0 - uDim;
+          // 잔상: 이전 화면의 밝은 부분이 꼬리처럼 남음
+          if (uTrail > 0.0) {
+            vec3 prev = texture2D(tPrev, vUv).rgb;
+            col = mix(col, max(col, prev * uTrail), 0.75);
+          }
           gl_FragColor = vec4(col, 1.0);
+        }`,
+      depthTest: false, depthWrite: false,
+    });
+    this.copyMat = new THREE.ShaderMaterial({
+      uniforms: { tDiffuse: { value: null } },
+      vertexShader: vs,
+      fragmentShader: `
+        uniform sampler2D tDiffuse; varying vec2 vUv;
+        void main() {
+          gl_FragColor = vec4(texture2D(tDiffuse, vUv).rgb, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
       depthTest: false, depthWrite: false,
     });
-    this.goggle.toneMapped = true;
-    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.goggle);
-    quad.frustumCulled = false;
-    this.postScene.add(quad);
+    this.copyMat.toneMapped = true;
+    const geo = new THREE.PlaneGeometry(2, 2);
+    const q1 = new THREE.Mesh(geo, this.goggle); q1.frustumCulled = false; this.postScene.add(q1);
+    const q2 = new THREE.Mesh(geo, this.copyMat); q2.frustumCulled = false; this.copyScene.add(q2);
+  }
+
+  // 화면 흐림 정도(px)를 바깥에서 지정
+  setBlur(px) { this.goggle.uniforms.uBlur.value = px; }
+
+  // 프레임이 느리면 해상도를 낮춤
+  adapt(fps) {
+    if (fps < 40 && this.quality > 0.7) {
+      this.quality = Math.max(0.7, this.quality - 0.2);
+      this.renderer.setPixelRatio(this.quality);
+      this.resize();
+    }
   }
 
   resize() {
@@ -105,8 +150,10 @@ export class World {
     this.renderer.setSize(w, h, false);
     if (this.rt) {
       const pr = this.renderer.getPixelRatio();
-      this.rt.setSize(Math.round(w * pr), Math.round(h * pr));
+      const W = Math.round(w * pr), H = Math.round(h * pr);
+      this.rt.setSize(W, H); this.outs.forEach((o) => o.setSize(W, H));
       this.goggle.uniforms.uAspect.value = w / h;
+      this.goggle.uniforms.uRes.value.set(W, H);
     }
     this.camera.aspect = w / h;
     this.camera.fov = w / h < 1 ? 80 : 62;
@@ -487,13 +534,22 @@ export class World {
     const w = this.canvas.clientWidth || window.innerWidth;
     u.uDouble.value = (fx.double || 0) / w * (0.6 + 0.4 * Math.sin(t * 0.6));
     u.uDoubleAmt.value = fx.doubleOpacity || 0;
+    u.uDim.value = fx.dim || 0;
+    u.uTrail.value = fx.trail || 0;
   }
 
   render() {
-    this.renderer.setRenderTarget(this.rt);
-    this.renderer.render(this.scene, this.camera);
-    this.renderer.setRenderTarget(null);
-    this.renderer.render(this.postScene, this.postCam);
+    const R = this.renderer;
+    R.setRenderTarget(this.rt);
+    R.render(this.scene, this.camera);
+    const cur = this.outs[this.outIdx], prev = this.outs[1 - this.outIdx];
+    this.goggle.uniforms.tPrev.value = prev.texture;
+    R.setRenderTarget(cur);
+    R.render(this.postScene, this.postCam);
+    R.setRenderTarget(null);
+    this.copyMat.uniforms.tDiffuse.value = cur.texture;
+    R.render(this.copyScene, this.postCam);
+    this.outIdx = 1 - this.outIdx;
   }
 }
 

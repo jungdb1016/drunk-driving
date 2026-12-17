@@ -138,9 +138,9 @@ function beginDrive() {
   show('drive');
   if (!world) {
     world = new World($('gl'));
-    window.addEventListener('resize', () => { world.resize(); sizeGhost(); });
+    window.addEventListener('resize', () => world.resize());
   }
-  world.resize(); sizeGhost();
+  world.resize();
   world.resetHazards();
   resetGlass();
   $('warn').className = 'warn';
@@ -165,13 +165,6 @@ function beginDrive() {
   requestAnimationFrame(loop);
 }
 
-let ghostCtx = null;
-function sizeGhost() {
-  const g = $('ghost');
-  g.width = Math.round(window.innerWidth / 2);
-  g.height = Math.round(window.innerHeight / 2);
-  ghostCtx = g.getContext('2d');
-}
 
 function loop(now) {
   if (!run || run.done) return;
@@ -272,6 +265,9 @@ function loop(now) {
   world.updateFx(fx, run.t);
   world.render();
   applyScreenFx(fx);
+  // 2초마다 프레임 속도를 보고 느리면 화질을 낮춤
+  run.fpsN = (run.fpsN || 0) + 1; run.fpsT = (run.fpsT || 0) + (now - (run.fpsLast || now)) / 1000; run.fpsLast = now;
+  if (run.fpsT > 2) { world.adapt(run.fpsN / run.fpsT); run.fpsN = 0; run.fpsT = 0; }
 
   // HUD
   $('hudSpeed').textContent = Math.round(run.speed * 3.6);
@@ -592,26 +588,17 @@ function blink(dt) {
 // 흐림·겹쳐 보임·세상이 도는 느낌·시야 좁아짐
 function applyScreenFx(fx) {
   const t = run.t;
+  // 흐림·어둡게·잔상은 3D 화면 안(셰이더)에서 처리 → 가벼움
   const blur = fx.blur * (0.75 + 0.25 * Math.sin(t * 0.9)) + (run.refocus || 0) * (2 + fx.blur);
+  world.setBlur(blur * 1.4);
+  // 세상이 빙글: 천천히 기울며 돌고, 몇 초마다 어지러움이 몰려옴 (화면 회전은 가벼운 CSS 변환)
   const v = $('view');
-  v.style.filter = blur > 0.05 || fx.dim
-    ? `blur(${blur.toFixed(2)}px) brightness(${1 - fx.dim}) contrast(${1 - fx.dim * 0.4})` : 'none';
-  // 세상이 빙글: 천천히 기울며 돌고, 몇 초마다 어지러움이 몰려옴
   const spin = fx.spin || 0;
   const surge = 1 + 1.2 * Math.pow(Math.max(0, Math.sin(t * 0.42)), 6);
   const ang = spin * surge * (Math.sin(t * 0.33) * 0.7 + Math.sin(t * 0.91 + 1) * 0.3);
   const sc = 1 + spin * 0.014 * surge;
   v.style.transform = spin ? `rotate(${ang.toFixed(2)}deg) scale(${sc.toFixed(3)})` : 'none';
-  // 잔상: 이전 장면 위에 새 장면을 옅게 덧칠 → 사람·불빛이 꼬리를 남김
-  const g = $('ghost');
-  if (fx.trail) {
-    ghostCtx.globalAlpha = 1 - fx.trail;
-    ghostCtx.drawImage($('gl'), 0, 0, g.width, g.height);
-    ghostCtx.globalAlpha = 1;
-    g.style.opacity = 0.55;
-    g.style.transform = 'none';
-  } else g.style.opacity = 0;
-  $('vignette').style.opacity = fx.vignette * (0.85 + 0.15 * Math.sin(t * 0.7));
+  $('vignette').style.opacity = (fx.vignette * (0.85 + 0.15 * Math.sin(t * 0.7))).toFixed(3);
 }
 
 // 운전자 속마음 자막 (핸들 아래쪽)
