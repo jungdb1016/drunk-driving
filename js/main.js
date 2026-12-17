@@ -1,6 +1,7 @@
 import { STAGES, ROAD, COURSE_LENGTH, SIGNAL, GLASS_NOTE, SEG, frame, targetSpeed } from './data.js';
 import { World } from './scene.js';
 import { HandWheel, cameraErrorMessage } from './hands.js';
+import { Sound } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 // 주소 끝에 #gnb를 붙이면 한국일보 공통 상단바 자리를 가짜 바로 보여줌 (겹침 점검용)
@@ -144,7 +145,7 @@ function beginDrive() {
   world.resetHazards();
   resetGlass();
   $('warn').className = 'warn';
-  if (audio) audio.gain.gain.value = 0.05;
+  if (audio) { audio.resume(); if (!muted) audio.on(); }
   const fx = STAGES[stageIdx].fx;
   $('hudStage').textContent = `${STAGES[stageIdx].bac} ${STAGES[stageIdx].label}`;
   document.querySelector('.cam-mini').style.display = mode === 'hand' ? 'block' : 'none';
@@ -285,7 +286,19 @@ function loop(now) {
     $('handHud').className = 'hand-hud ' + hand.status;
     $('handHud').innerHTML = `<b>${lbl}</b><span>핸들 ${deg > 0 ? '→' : deg < 0 ? '←' : ''} ${Math.abs(deg)}°${hand.brake > 0.5 ? ' · 브레이크' : ''}</span>`;
   }
-  if (audio) audio.engine.frequency.value = 40 + run.speed * 2.4;
+  if (audio) {
+    const S = SEG;
+    const inAlley = run.s > S.turnR.s0 - 15 && run.s < S.turnL.s1 + 10;
+    audio.update({
+      speed: run.speed,
+      accel: run.started && ((run.speed < targetSpeed(run.s) - 0.3 && run.applied.brake < 0.2) || (run.swapNow && run.applied.brake > 0.2)),
+      brake: run.swapNow ? 0 : run.applied.brake,
+      crowd: inAlley ? 1 : 0.25,
+      muffle: { sober: 0, stop: 0.25, revoke: 0.55, drunk: 0.72 }[STAGES[stageIdx].id] || 0,
+      eyes: run.eyes || 0,
+      dt,
+    });
+  }
 
   if (run.s >= COURSE_LENGTH) return finishStage();
   requestAnimationFrame(loop);
@@ -580,6 +593,7 @@ function blink(dt) {
     if (p > 0.68) run.refocus = 1; // 눈을 뜬 직후엔 초점이 안 맞음
   }
   run.refocus = Math.max(0, (run.refocus || 0) - dt * 0.8);
+  run.eyes = close;
   const y = (1 - close) * 100;
   $('lidTop').style.transform = `translateY(-${y}%)`;
   $('lidBottom').style.transform = `translateY(${y}%)`;
@@ -639,7 +653,7 @@ function finishStage() {
     blind: run.blindDist,
   };
   results[stageIdx] = r;
-  if (audio) audio.engine.frequency.value = 30, audio.gain.gain.value = 0;
+  if (audio) audio.off();
   showFinal(r);
 }
 
@@ -676,7 +690,6 @@ function showFinal(r) {
     picked = i;
     if (mode === 'hand' && hand && hand.ready) startStage(i);
     else { mode = 'key'; startStage(i); }
-    if (audio) audio.gain.gain.value = 0.05;
   });
 
   buildEpilogue(r);
@@ -752,29 +765,16 @@ document.querySelectorAll('[data-share]').forEach((b) => b.addEventListener('cli
 function toastOnce(btn, msg) { const o = btn.textContent; btn.textContent = '✓'; btn.title = msg; setTimeout(() => (btn.textContent = o), 1200); }
 
 // ── 소리 ─────────────────────────────────────
+let muted = false;
 function initAudio() {
-  if (audio) return;
-  try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const gain = ctx.createGain(); gain.gain.value = 0.05; gain.connect(ctx.destination);
-    const engine = ctx.createOscillator(); engine.type = 'sawtooth'; engine.frequency.value = 30;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260;
-    engine.connect(lp); lp.connect(gain); engine.start();
-    audio = { ctx, gain, engine };
-  } catch (e) { audio = null; }
+  if (audio) { audio.resume(); return; }
+  try { audio = new Sound(); } catch (e) { audio = null; }
 }
-function noiseBurst(len, vol, freq) {
-  if (!audio) return;
-  const { ctx } = audio;
-  const buf = ctx.createBuffer(1, ctx.sampleRate * len, ctx.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2);
-  const src = ctx.createBufferSource(); src.buffer = buf;
-  const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq;
-  const g = ctx.createGain(); g.gain.value = vol;
-  src.connect(f); f.connect(g); g.connect(ctx.destination); src.start();
-}
-function shake() { const d = $('drive'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); }
-function crash() { shake(); crashFx(); }
-function crashFx() { flash(); noiseBurst(0.8, 0.9, 900); if (navigator.vibrate) navigator.vibrate(200); }
-function bump() { noiseBurst(0.3, 0.4, 300); }
+function crashFx() { flash(); if (audio) audio.crash(); if (navigator.vibrate) navigator.vibrate(200); }
+function bump() { if (audio) audio.bump(); }
+$('btnMute').onclick = (e) => {
+  e.stopPropagation();
+  muted = !muted;
+  $('btnMute').textContent = muted ? '🔇' : '🔊';
+  if (audio) muted ? audio.off() : audio.on();
+};

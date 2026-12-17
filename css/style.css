@@ -387,3 +387,6 @@ body.gnb-preview::before { content: 'hankookilbo  ·  공통 GNB 자리 (로고 
   .practice li { padding: 8px 12px; }
   .calib-btns { position: sticky; bottom: 0; margin: 12px -20px 0; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, #06080d 30%); }
 }
+
+/* 소리 켜기/끄기 */
+.mute { pointer-events: auto; margin-left: 8px; width: 36px; height: 36px; border-radius: 50%; background: rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.2); font-size: 16px; vertical-align: middle; }
