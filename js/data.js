@@ -41,7 +41,7 @@ export const STAGES = [
     bac: '0.20%',
     label: '만취',
     drink: '소주 두 병',
-    feel: '핸들이 가끔 거꾸로, 브레이크는 액셀로. 몸이 말을 듣지 않아요',
+    feel: '핸들이 가끔 거꾸로, 브레이크가 가끔 액셀로. 몸이 말을 듣지 않아요',
     glass: '소주 두 병 이상(맥주 500㎖ 5~6잔) 정도',
     law: '0.2% 이상 · 면허취소, 2~5년 징역 또는 1,000만~2,000만 원 벌금',
     fx: { blur: 1.8, double: 26, doubleOpacity: 0.55, sway: 2.4, delay: 300, vignette: 0.55, blinkEvery: 4, blinkLen: 2.0, drift: 0.4, glare: 3.7, dim: 0.18, spin: 7, brake: 4, trail: 0.9, reverse: true, pedalSwap: true, distort: 0.4, chroma: 0.017, warp: 1.7, prism: 0.055 },

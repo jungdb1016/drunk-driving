@@ -34,17 +34,21 @@ export class Sfx {
 
   // 브레이크 "끼익": 빠를수록 길게 (0.35~0.9초)
   brake(speed) {
-    if (this.muted || this.now - this.lastBrake < 0.6) return;
+    if (this.muted || this.now - this.lastBrake < 0.5) return;
     this.lastBrake = this.now;
-    const ctx = this.ctx, t = this.now, len = Math.min(0.9, 0.35 + speed * 0.05);
+    const ctx = this.ctx, t = this.now, len = Math.min(1.1, 0.5 + speed * 0.06);
     const o = ctx.createOscillator(); o.type = 'triangle';
     o.frequency.setValueAtTime(2900, t); o.frequency.linearRampToValueAtTime(2450, t + len);
     const vib = ctx.createOscillator(); vib.frequency.value = 28;
     const va = ctx.createGain(); va.gain.value = 70; vib.connect(va); va.connect(o.frequency);
-    const g = this.env(o, t, 0.02, 0.16, len);
+    const g = this.env(o, t, 0.015, 0.34, len);
     const n = this.noise(len + 0.05);
     const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3200; bp.Q.value = 10;
-    n.connect(bp); this.env(bp, t, 0.02, 0.05, len);
+    n.connect(bp); this.env(bp, t, 0.015, 0.16, len);
+    // 타이어 마찰 저음 층(묵직하게)
+    const n2 = this.noise(len + 0.05);
+    const bp2 = ctx.createBiquadFilter(); bp2.type = 'bandpass'; bp2.frequency.value = 900; bp2.Q.value = 2;
+    n2.connect(bp2); this.env(bp2, t, 0.01, 0.12, len * 0.8); n2.start(t); n2.stop(t + len + 0.1);
     o.start(t); vib.start(t); n.start(t);
     o.stop(t + len + 0.1); vib.stop(t + len + 0.1); n.stop(t + len + 0.1);
   }

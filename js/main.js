@@ -1,7 +1,7 @@
-import { STAGES, ROAD, COURSE_LENGTH, SIGNAL, GLASS_NOTE, SEG, frame, targetSpeed } from './data.js?v=20261217b';
-import { World } from './scene.js?v=20261217b';
-import { HandWheel, cameraErrorMessage } from './hands.js?v=20261217b';
-import { Sfx } from './sound.js?v=20261217b';
+import { STAGES, ROAD, COURSE_LENGTH, SIGNAL, GLASS_NOTE, SEG, frame, targetSpeed } from './data.js?v=20261217c';
+import { World } from './scene.js?v=20261217c';
+import { HandWheel, cameraErrorMessage } from './hands.js?v=20261217c';
+import { Sfx } from './sound.js?v=20261217c';
 
 const $ = (id) => document.getElementById(id);
 // 주소 끝에 #gnb를 붙이면 한국일보 공통 상단바 자리를 가짜 바로 보여줌 (겹침 점검용)
@@ -194,9 +194,9 @@ function loop(now) {
   const gain = 1 + fx.drift * 0.8;
   // 만취: 핸들이 생각과 반대로 꺾임
   // 만취: 핸들이 가끔(몇 초씩) 생각과 반대로 꺾임
-  if (fx.reverse && run.started && run.t > (run.revNext ?? 3)) {
+  if (fx.reverse && run.started && run.t > (run.revNext ?? 6)) {
     run.revOn = !run.revOn;
-    run.revNext = run.t + (run.revOn ? 2 + Math.random() * 1.5 : 3 + Math.random() * 3);
+    run.revNext = run.t + (run.revOn ? 1.5 + Math.random() * 1.0 : 7 + Math.random() * 4);
     run.revSaid = false;
   }
   const dirSign = fx.reverse && run.revOn ? -1 : 1;
@@ -210,17 +210,21 @@ function loop(now) {
   if (run.started) {
     // 속도: 회전·먹자골목에선 자동 감속(30km/h), 브레이크는 직접
     const target = targetSpeed(run.s);
-    // 브레이크 끼익: 실제로 브레이크가 들어가는 순간, 달리고 있을 때만
-    if (audio && run.applied.brake > 0.2 && !(run.prevApplied > 0.2) && run.speed > 2.5 && !run.swapNow) audio.brake(run.speed);
-    run.prevApplied = run.applied.brake;
-    // 페달 헷갈림: 소주 두 병은 내내, 소주 한 병은 먹자골목 이후 딱 한 번(약 1.2초)
-    if (fx.pedalOnce && !run.pedalOnceUsed && run.applied.brake > 0.2 && run.s > SEG.turnR.s1) { run.pedalOnceUsed = true; run.pedalOnceT = 1.2; }
+    // 페달 헷갈림: 소주 한 병은 먹자골목 이후 딱 한 번, 소주 두 병은 브레이크를 밟을 때 가끔(첫 번째 + 약 3번에 1번), 각 1.2초
+    const pressed = run.applied.brake > 0.2 && !(run.prevApplied > 0.2);
+    if (pressed) {
+      if (fx.pedalOnce && !run.pedalOnceUsed && run.s > SEG.turnR.s1) { run.pedalOnceUsed = true; run.pedalOnceT = 1.2; run.pedalSaid = false; }
+      else if (fx.pedalSwap && run.t - (run.swapLast ?? -99) > 6 && (!run.swapCount || Math.random() < 0.33)) { run.swapCount = (run.swapCount || 0) + 1; run.swapLast = run.t; run.pedalOnceT = 1.2; run.pedalSaid = false; }
+    }
     run.pedalOnceT = Math.max(0, (run.pedalOnceT || 0) - dt);
-    run.swapNow = fx.pedalSwap || run.pedalOnceT > 0;
+    run.swapNow = run.pedalOnceT > 0;
+    // 브레이크 끼익: 실제로 브레이크가 들어가는 순간, 달리고 있을 때만
+    if (audio && pressed && run.speed > 2 && !run.swapNow) audio.brake(run.speed);
+    run.prevApplied = run.applied.brake;
     if (run.applied.brake > 0.2 && run.swapNow) {
       // 브레이크를 밟는다는 게 액셀을 밟음
-      run.speed = Math.min(15, run.speed + 5 * run.applied.brake * dt);
-      if (!run.pedalSaid || (fx.pedalOnce && run.pedalOnceT > 1.1)) { run.pedalSaid = true; thought('브레이크를 밟았는데… 왜 빨라지지?!'); }
+      run.speed = Math.min(14, run.speed + 4 * run.applied.brake * dt);
+      if (!run.pedalSaid) { run.pedalSaid = true; thought('브레이크를 밟았는데… 왜 빨라지지?!'); }
     } else if (run.applied.brake > 0.2) run.speed = Math.max(0, run.speed - fx.brake * run.applied.brake * dt);
     else if (run.speed > target) run.speed = Math.max(target, run.speed - 4 * dt);
     else run.speed = Math.min(target, run.speed + 3 * dt);
