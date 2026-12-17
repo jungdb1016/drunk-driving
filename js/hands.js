@@ -53,6 +53,34 @@ export class HandWheel {
     this.video.srcObject = stream;
     await this.video.play();
 
+    // 1순위: 손 인식을 별도 작업 공간(Worker)에서 → 화면이 끊기지 않음
+    try {
+      await this._initWorker();
+      this.useWorker = true;
+    } catch (err) {
+      console.warn('worker 손 인식 실패, 기본 방식으로 전환', err);
+      await this._initMain();
+    }
+    this.ready = true;
+  }
+
+  _initWorker() {
+    return new Promise((resolve, reject) => {
+      let w;
+      try { w = new Worker(new URL('./hand-worker.js', import.meta.url), { type: 'module' }); }
+      catch (err) { reject(err); return; }
+      const timer = setTimeout(() => { w.terminate(); reject(new Error('worker timeout')); }, 20000);
+      w.onmessage = (e) => {
+        const m = e.data;
+        if (m.type === 'ready') { clearTimeout(timer); this.worker = w; w.onmessage = (ev) => this._onResult(ev.data); resolve(); }
+        if (m.type === 'error') { clearTimeout(timer); w.terminate(); reject(new Error(m.message)); }
+      };
+      w.onerror = (err) => { clearTimeout(timer); w.terminate(); reject(err); };
+      w.postMessage({ type: 'init' });
+    });
+  }
+
+  async _initMain() {
     let vision;
     try {
       vision = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VISION_VER}/vision_bundle.mjs`);
@@ -60,17 +88,21 @@ export class HandWheel {
     const { FilesetResolver, HandLandmarker } = vision;
     const opts = (delegate) => ({
       baseOptions: { modelAssetPath: MODEL, delegate },
-      runningMode: 'VIDEO',
-      numHands: 2,
-      minHandDetectionConfidence: 0.5,
-      minTrackingConfidence: 0.5,
+      runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5,
     });
     try {
       const fileset = await FilesetResolver.forVisionTasks(WASM);
       try { this.landmarker = await HandLandmarker.createFromOptions(fileset, opts('GPU')); }
       catch (e) { this.landmarker = await HandLandmarker.createFromOptions(fileset, opts('CPU')); }
     } catch (e) { throw Object.assign(e, { name: 'ModelLoadError' }); }
-    this.ready = true;
+  }
+
+  _onResult(m) {
+    this._busy = false;
+    if (m.type !== 'result') return;
+    this._lms = m.landmarks;
+    this._draw(this._lms);
+    this._read(this._lms, performance.now());
   }
 
   update(now) {
@@ -81,12 +113,25 @@ export class HandWheel {
     // 같은 카메라 프레임이면 새로 읽지 않고 복원만 처리
     // 손 인식은 초당 최대 약 25번만 (매 화면마다 하면 무거움)
     if (this.video.currentTime !== this._lastVideoTime && now - (this._lastDetect || 0) > 38) {
-      this._lastDetect = now;
-      this._lastVideoTime = this.video.currentTime;
-      const res = this.landmarker.detectForVideo(this.video, now);
-      this._lms = res.landmarks || [];
-      this._draw(this._lms);
-      this._read(this._lms, now);
+      if (this.useWorker) {
+        // 작은 크기로 잘라 Worker에 넘기고, 결과는 _onResult에서 받음 (기다리지 않음)
+        if (this._busy && now - this._lastDetect > 1000) this._busy = false; // 응답이 없으면 다시 시도
+        if (!this._busy) {
+          this._busy = true;
+          this._lastDetect = now;
+          this._lastVideoTime = this.video.currentTime;
+          createImageBitmap(this.video, { resizeWidth: 320, resizeHeight: 240 })
+            .then((bitmap) => this.worker.postMessage({ type: 'frame', bitmap, t: now }, [bitmap]))
+            .catch(() => { this._busy = false; });
+        }
+      } else {
+        this._lastDetect = now;
+        this._lastVideoTime = this.video.currentTime;
+        const res = this.landmarker.detectForVideo(this.video, now);
+        this._lms = res.landmarks || [];
+        this._draw(this._lms);
+        this._read(this._lms, now);
+      }
     }
 
     if (this.hands === 0) {

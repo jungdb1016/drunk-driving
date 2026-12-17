@@ -370,3 +370,20 @@ body.gnb-preview::before { content: 'hankookilbo  ·  공통 GNB 자리 (로고 
 .practice li.now { border-color: var(--accent); background: rgba(255,197,49,.1); animation: nudge 1.4s ease-in-out infinite; }
 .practice li.ok { border-color: #4ade80; background: rgba(74,222,128,.12); }
 .practice li.ok::after { content: '✓'; margin-left: auto; color: #4ade80; font-size: 20px; }
+
+/* 연습 화면: 한눈에 보이게 (데스크톱 2단, 휴대폰은 출발 버튼 하단 고정) */
+#calib .calib-inner { max-width: 1000px; padding-top: calc(var(--gnb) + 16px); padding-bottom: 24px; }
+#calib h2 { font-size: clamp(22px, 3.6vw, 32px); }
+#calib .sub { margin-top: 6px; font-size: 15px; }
+.calib-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: center; margin-top: 16px; }
+.calib-grid .calib-stage { margin: 0; max-width: none; width: 100%; max-height: calc(100vh - var(--gnb) - 160px); aspect-ratio: 4/3; }
+.calib-side .practice { margin: 0; max-width: none; }
+.calib-btns { display: flex; flex-direction: column; align-items: stretch; gap: 4px; margin-top: 16px; }
+.calib-btns .btn.primary { font-size: 17px; padding: 16px; }
+.calib-btns .btn.primary:not(:disabled) { animation: nudge 1.2s ease-in-out infinite; box-shadow: 0 0 0 4px rgba(255,197,49,.25); }
+@media (max-width: 760px) {
+  .calib-grid { grid-template-columns: 1fr; gap: 12px; }
+  .calib-grid .calib-stage { max-height: 38vh; width: auto; margin: 0 auto; }
+  .practice li { padding: 8px 12px; }
+  .calib-btns { position: sticky; bottom: 0; margin: 12px -20px 0; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, #06080d 30%); }
+}

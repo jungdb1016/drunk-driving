@@ -65,24 +65,28 @@
   <section id="calib" class="screen">
     <div class="calib-inner">
       <h2>운전 연습부터 해볼게요</h2>
-      <p class="sub">카메라 앞에서 <b>양손 주먹</b>을 쥐고, 핸들의 10시·2시 방향을 잡듯 들어 올리세요.<br />손을 편하게 든 지금 자세가 <b>정면</b>이 됩니다.</p>
-      <div class="calib-stage">
-        <canvas id="calibPreview" width="480" height="360"></canvas>
-        <svg class="calib-wheel" id="calibWheel" viewBox="0 0 100 100" aria-hidden="true">
-          <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="7" />
-          <path d="M12 54 Q50 46 88 54 M50 58 L50 90" stroke="rgba(255,255,255,.85)" stroke-width="7" fill="none" />
-          <rect x="46" y="6" width="8" height="9" rx="2" fill="#ffc531" />
-        </svg>
-        <div class="calib-status" id="calibStatus">카메라를 준비하고 있어요…</div>
-      </div>
-      <ol class="practice" id="practice">
-        <li data-k="left"><i>↺</i><span>왼쪽으로 돌려보세요</span></li>
-        <li data-k="right"><i>↻</i><span>오른쪽으로 돌려보세요</span></li>
-        <li data-k="brake"><i>🖐🖐</i><span>양손을 쫙 펴보세요<small>브레이크</small></span></li>
-      </ol>
-      <div class="btns">
-        <button class="btn primary" id="btnCalibOk" disabled>연습 끝! 출발하기</button>
-        <button class="btn text" id="btnCalibSkip">카메라 없이 하기</button>
+      <p class="sub">카메라 앞에서 <b>양손 주먹</b>을 쥐고 핸들을 잡듯 들어 올리세요. 편하게 든 자세가 <b>정면</b>이 됩니다.</p>
+      <div class="calib-grid">
+        <div class="calib-stage">
+          <canvas id="calibPreview" width="480" height="360"></canvas>
+          <svg class="calib-wheel" id="calibWheel" viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="7" />
+            <path d="M12 54 Q50 46 88 54 M50 58 L50 90" stroke="rgba(255,255,255,.85)" stroke-width="7" fill="none" />
+            <rect x="46" y="6" width="8" height="9" rx="2" fill="#ffc531" />
+          </svg>
+          <div class="calib-status" id="calibStatus">카메라를 준비하고 있어요…</div>
+        </div>
+        <div class="calib-side">
+          <ol class="practice" id="practice">
+            <li data-k="left"><i>↺</i><span>왼쪽으로 돌려보세요</span></li>
+            <li data-k="right"><i>↻</i><span>오른쪽으로 돌려보세요</span></li>
+            <li data-k="brake"><i>🖐🖐</i><span>양손을 쫙 펴보세요<small>브레이크</small></span></li>
+          </ol>
+          <div class="calib-btns">
+            <button class="btn primary" id="btnCalibOk" disabled>연습 끝! 출발하기</button>
+            <button class="btn text" id="btnCalibSkip">카메라 없이 하기</button>
+          </div>
+        </div>
       </div>
     </div>
   </section>
