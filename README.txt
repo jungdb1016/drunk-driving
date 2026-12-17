@@ -7,7 +7,6 @@ css/style.css     스타일 (--gnb 변수 = 상단 한국일보 공통 GNB가 �
 js/main.js        진행·주행 로직, 위험 경고, 앞유리 금, 눈 감김·잔상 등 화면 효과, 결과 집계, 엔딩 문구
 js/scene.js       Three.js 서울 먹자골목 장면(큰길→우회전→먹자골목→좌회전→신호등) + 음주체험 고글식 렌즈 효과
 js/hands.js       MediaPipe 손 트래킹 → 핸들 각도/브레이크
-js/sound.js       브레이크 끼익·충돌 소리를 파일 없이 합성 (배경음·엔진음 없음)
 js/hand-worker.js 손 인식 전용 작업 공간(Web Worker) — 화면 끊김 방지. 실패하면 hands.js가 기본 방식으로 전환
 js/data.js        단계별(맨정신/0.03/0.08/0.20%) 효과 수치·문구, 코스·장애물 배치
 images/og.jpg     공유 썸네일 (1200×630)
