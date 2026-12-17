@@ -1,7 +1,7 @@
-import { STAGES, ROAD, COURSE_LENGTH, SIGNAL, GLASS_NOTE, SEG, frame, targetSpeed } from './data.js?v=20261217c';
-import { World } from './scene.js?v=20261217c';
-import { HandWheel, cameraErrorMessage } from './hands.js?v=20261217c';
-import { Sfx } from './sound.js?v=20261217c';
+import { STAGES, ROAD, COURSE_LENGTH, SIGNAL, GLASS_NOTE, SEG, frame, targetSpeed } from './data.js?v=20261217d';
+import { World } from './scene.js?v=20261217d';
+import { HandWheel, cameraErrorMessage } from './hands.js?v=20261217d';
+import { Sfx } from './sound.js?v=20261217d';
 
 const $ = (id) => document.getElementById(id);
 // 주소 끝에 #gnb를 붙이면 한국일보 공통 상단바 자리를 가짜 바로 보여줌 (겹침 점검용)
@@ -286,6 +286,11 @@ function loop(now) {
   // 내비게이션 안내
   updateNav();
   $('progress').style.width = `${clamp(run.s / COURSE_LENGTH, 0, 1) * 100}%`;
+  if (touchDrive && mode !== 'hand') {
+    const showT = pointerSteer === null && run.speed < 1.5 && !$('warn').classList.contains('on');
+    if (showT && $('hint').dataset.t !== 'go') { $('hint').textContent = '👆 화면에 손가락을 올려두면 출발해요'; $('hint').dataset.t = 'go'; }
+    $('hint').classList.toggle('on', showT);
+  }
   if (mode === 'hand') {
     $('hint').classList.toggle('on', hand.hands === 0 && now - hand.lastSeen > 1200);
     const lbl = { two: '✋✋ 양손', one: '✋ 한 손', none: '손 미인식' }[hand.status];
@@ -301,8 +306,8 @@ function loop(now) {
 // ── 위험 경고: 브레이크·핸들을 써야 할 때 화면 가운데에 ─────
 const WARN_NAME = { moto: '오토바이', drunkped: '취객', taxi: '정차 택시', double: '주차 차량' };
 function warnText(kind) {
-  if (kind === 'brake') return mode === 'hand' ? '지금 양손을 쫙 펴세요!' : isTouch ? '두 손가락으로 화면을 누르세요!' : '지금 스페이스바를 누르세요!';
-  return mode === 'hand' ? '핸들을 왼쪽으로 돌려 피하세요!' : isTouch ? '화면을 왼쪽으로 밀어 피하세요!' : '← 방향키로 피하세요!';
+  if (kind === 'brake') return mode === 'hand' ? '지금 양손을 쫙 펴세요!' : isTouch ? '지금 손가락을 화면에서 떼세요!' : '지금 스페이스바를 누르세요!';
+  return mode === 'hand' ? '핸들을 왼쪽으로 돌려 피하세요!' : isTouch ? '손가락을 왼쪽으로 밀어 피하세요!' : '← 방향키로 피하세요!';
 }
 function updateWarn(inp) {
   let w = null;
@@ -339,7 +344,7 @@ function updateWarn(inp) {
     state = 'ok';
   } else if (w.kind === 'brake' && inp.brake > 0.3) {
     if (run.swapNow) { sub = '브레이크가 아니라 액셀이 밟혔어요!'; state = 'bad'; }
-    else if (run.applied.brake < 0.2) { sub = '눌렀는데… 몸이 아직 반응하지 않아요'; state = 'lag'; }
+    else if (run.applied.brake < 0.2) { sub = isTouch && mode !== 'hand' ? '손가락을 뗐는데… 몸이 아직 반응하지 않아요' : '눌렀는데… 몸이 아직 반응하지 않아요'; state = 'lag'; }
     else if (run.speed > 4) { sub = '브레이크! 그런데 잘 서지 않아요'; state = 'lag'; }
     else { sub = '멈추는 중…'; state = 'ok'; }
   }
@@ -471,8 +476,9 @@ function buildControls() {
       <div class="row" data-c="brake"><span class="ic">🖐🖐</span><span class="lb">양손 쫙 펴기<small>브레이크</small></span></div>`;
   } else if (isTouch) {
     html = `
-      <div class="row" data-c="steer"><span class="ic">👆⇆</span><span class="lb">화면 좌우로 밀기<small>핸들</small></span></div>
-      <div class="row" data-c="brake"><span class="ic">✌️</span><span class="lb">두 손가락 누르기<small>브레이크</small></span></div>`;
+      <div class="row" data-c="go"><span class="ic">👆</span><span class="lb">손가락 올려두기<small>출발</small></span></div>
+      <div class="row" data-c="steer"><span class="ic">👆⇆</span><span class="lb">올린 채 좌우로 밀기<small>핸들</small></span></div>
+      <div class="row" data-c="brake"><span class="ic">✋</span><span class="lb">손가락 떼기<small>브레이크</small></span></div>`;
   } else {
     html = `
       <div class="row" data-c="steer"><span class="keys"><kbd data-k="L">◀</kbd><kbd data-k="R">▶</kbd></span><span class="lb">핸들<small>방향키 ← →</small></span></div>
@@ -490,6 +496,7 @@ function updateControls(inp, wdeg) {
   const steerOn = Math.abs(inp.steer) > 0.15, brakeOn = inp.brake > 0.3;
   c.querySelector('[data-c="steer"]')?.classList.toggle('on', steerOn);
   c.querySelector('[data-c="brake"]')?.classList.toggle('on', brakeOn);
+  c.querySelector('[data-c="go"]')?.classList.toggle('on', !brakeOn);
   c.querySelector('[data-k="L"]')?.classList.toggle('on', inp.steer < -0.15);
   c.querySelector('[data-k="R"]')?.classList.toggle('on', inp.steer > 0.15);
   c.querySelector('[data-k="B"]')?.classList.toggle('on', brakeOn);
@@ -497,14 +504,19 @@ function updateControls(inp, wdeg) {
 
 // 입력 읽기 (손 / 키보드 / 터치)
 const keys = {};
-let pointerSteer = null, twoFinger = false, pointerStartX = 0;
+let pointerSteer = null, pointerStartX = 0, pointerId = null;
+// 휴대폰: 손가락을 올려두면 출발(GO), 떼면 브레이크(STOP). 올린 채 좌우로 밀면 핸들
+const touchDrive = isTouch;
 window.addEventListener('keydown', (e) => { keys[e.key] = true; if (e.key === ' ' && run) e.preventDefault(); });
 window.addEventListener('keyup', (e) => { keys[e.key] = false; });
-$('drive').addEventListener('pointerdown', (e) => { pointerStartX = e.clientX; pointerSteer = 0; });
-$('drive').addEventListener('pointermove', (e) => { if (pointerSteer !== null) pointerSteer = clamp((e.clientX - pointerStartX) / (window.innerWidth * 0.35), -1, 1); });
-['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => $('drive').addEventListener(ev, () => { pointerSteer = null; }));
-$('drive').addEventListener('touchstart', (e) => { twoFinger = e.touches.length >= 2; }, { passive: true });
-$('drive').addEventListener('touchend', (e) => { twoFinger = e.touches.length >= 2; }, { passive: true });
+$('drive').addEventListener('pointerdown', (e) => {
+  if (e.target.closest('button')) return;
+  if (pointerId !== null) return; // 첫 손가락만 핸들로 사용
+  pointerId = e.pointerId; pointerStartX = e.clientX; pointerSteer = 0;
+});
+$('drive').addEventListener('pointermove', (e) => { if (e.pointerId === pointerId) pointerSteer = clamp((e.clientX - pointerStartX) / (window.innerWidth * 0.35), -1, 1); });
+['pointerup', 'pointercancel'].forEach((ev) => $('drive').addEventListener(ev, (e) => { if (e.pointerId === pointerId) { pointerId = null; pointerSteer = null; } }));
+$('drive').addEventListener('contextmenu', (e) => e.preventDefault());
 
 let keySteer = 0;
 function readInput(now) {
@@ -517,7 +529,7 @@ function readInput(now) {
   const kdt = Math.min(0.05, (now - (readInput.last || now)) / 1000); readInput.last = now;
   keySteer += ((dir * 0.8) - keySteer) * Math.min(1, kdt * (dir ? 9 : 12));
   const steer = pointerSteer !== null ? pointerSteer * 0.8 : keySteer;
-  const brake = keys[' '] || keys.ArrowDown || twoFinger ? 1 : 0;
+  const brake = keys[' '] || keys.ArrowDown || (touchDrive && pointerSteer === null) ? 1 : 0;
   return { steer, brake };
 }
 
