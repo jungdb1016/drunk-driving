@@ -752,29 +752,9 @@ document.querySelectorAll('[data-share]').forEach((b) => b.addEventListener('cli
 function toastOnce(btn, msg) { const o = btn.textContent; btn.textContent = '✓'; btn.title = msg; setTimeout(() => (btn.textContent = o), 1200); }
 
 // ── 소리 ─────────────────────────────────────
-function initAudio() {
-  if (audio) return;
-  try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const gain = ctx.createGain(); gain.gain.value = 0.05; gain.connect(ctx.destination);
-    const engine = ctx.createOscillator(); engine.type = 'sawtooth'; engine.frequency.value = 30;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260;
-    engine.connect(lp); lp.connect(gain); engine.start();
-    audio = { ctx, gain, engine };
-  } catch (e) { audio = null; }
-}
-function noiseBurst(len, vol, freq) {
-  if (!audio) return;
-  const { ctx } = audio;
-  const buf = ctx.createBuffer(1, ctx.sampleRate * len, ctx.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2);
-  const src = ctx.createBufferSource(); src.buffer = buf;
-  const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq;
-  const g = ctx.createGain(); g.gain.value = vol;
-  src.connect(f); f.connect(g); g.connect(ctx.destination); src.start();
-}
+// 소리 없음 (요청에 따라 모든 소리 제거)
+function initAudio() {}
 function shake() { const d = $('drive'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); }
 function crash() { shake(); crashFx(); }
-function crashFx() { flash(); noiseBurst(0.8, 0.9, 900); if (navigator.vibrate) navigator.vibrate(200); }
-function bump() { noiseBurst(0.3, 0.4, 300); }
+function crashFx() { flash(); if (navigator.vibrate) navigator.vibrate(200); }
+function bump() {}
