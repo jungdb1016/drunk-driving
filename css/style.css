@@ -393,3 +393,18 @@ body.gnb-preview::before { content: 'hankookilbo  ·  공통 GNB 자리 (로고 
 .mute { pointer-events: auto; margin-left: 8px; width: 36px; height: 36px; border-radius: 50%; background: rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.2); font-size: 16px; vertical-align: middle; }
 /* 휴대폰 한 손가락 주행: 스크롤·확대·길게 누르기 메뉴가 손가락을 가로채지 않게 */
 #drive { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* 엔딩: 결과 숫자 먼저(바로), 그 아래 문구가 이어서 */
+.ep-res { position: relative; width: min(720px, 100%); margin-bottom: 40px; opacity: 0; transform: translateY(10px); transition: opacity .5s, transform .5s; }
+.epilogue.play .ep-res { opacity: 1; transform: none; }
+.ep-res .brief-label { font-size: 16px; }
+.ep-res h2 { font-size: clamp(30px, 6vw, 46px); font-weight: 900; margin: 6px 0 0; color: #fff; }
+.ep-res .stats { grid-template-columns: repeat(4, 1fr); margin: 20px 0 0; }
+.ep-res .stat { background: rgba(255,255,255,.07); }
+@media (max-width: 640px) { .ep-res .stats { grid-template-columns: 1fr 1fr; } }
+.ep-res::after { content: ''; display: block; width: 40px; height: 2px; margin: 36px auto 0; background: rgba(255,255,255,.25); }
+.ep-line { transition: opacity .9s, transform .9s, filter .9s; filter: blur(3px); }
+.ep-m { color: #fff; font-weight: 700; text-shadow: 0 2px 12px rgba(0,0,0,.6); }
+.ep-big { transition-duration: 1.2s !important; }
+.final-inner > .res-msg { margin-top: 28px; }
+.ep-who { margin-top: 8px; font-size: 15px; color: #c3c6cd; word-break: keep-all; }

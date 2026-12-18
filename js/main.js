@@ -1,7 +1,7 @@
-import { STAGES, ROAD, COURSE_LENGTH, SIGNAL, GLASS_NOTE, SEG, frame, targetSpeed } from './data.js?v=20261218b';
-import { World } from './scene.js?v=20261218b';
-import { HandWheel, cameraErrorMessage } from './hands.js?v=20261218b';
-import { Sfx } from './sound.js?v=20261218b';
+import { STAGES, ROAD, COURSE_LENGTH, SIGNAL, GLASS_NOTE, SEG, frame, targetSpeed } from './data.js?v=20261218c';
+import { World } from './scene.js?v=20261218c';
+import { HandWheel, cameraErrorMessage } from './hands.js?v=20261218c';
+import { Sfx } from './sound.js?v=20261218c';
 
 const $ = (id) => document.getElementById(id);
 // 주소 끝에 #gnb를 붙이면 한국일보 공통 상단바 자리를 가짜 바로 보여줌 (겹침 점검용)
@@ -671,9 +671,8 @@ function finishStage() {
 
 function showFinal(r) {
   const st = r.stage;
-  $('epSum').innerHTML = `혈중알코올농도 ${st.bac}로 먹자골목 ${COURSE_LENGTH}m를 달렸습니다.<br>` +
-    (r.hits.length ? `${withJosa(r.hits.join(', '))} 부딪혔습니다.` : '이번에는 아무와도 부딪히지 않았습니다.');
   $('resLabel').textContent = `${st.bac} ${st.label}`;
+  $('resWho').textContent = r.hits.length ? `${withJosa(r.hits.join(', '))} 부딪혔습니다` : `먹자골목 ${COURSE_LENGTH}m를 무사히 달렸습니다`;
   $('resTitle').textContent = r.hits.length ? `${r.hits.length}번 부딪혔습니다` : '사고 없이 도착했습니다';
   $('resStats').innerHTML = `
     <div class="stat ${r.hits.length ? 'bad' : ''}"><div class="v">${r.hits.length}<small>회</small></div><div class="k">충돌</div></div>
@@ -727,20 +726,20 @@ const LINES = {
 };
 function buildEpilogue(r) {
   const items = [];
-  let t = 1.4;
+  let t = 0.9;
   const push = (html, cls, gap) => { items.push(`<div class="ep-line ${cls}" style="transition-delay:${t}s;animation-delay:${t + 0.9}s">${html}</div>`); t += gap; };
   if (r.stage.id === 'sober') {
-    (r.hits.length ? LINES.soberHit : LINES.sober).forEach(([k, s], i) => push(s, 'ep-' + k, i === 1 ? 2.0 : 1.8));
-    if (!r.hits.length) push('<button class="ep-cta" data-go="2">🍶 소주 한 병 마시고 운전대 잡기 →</button>', 'ep-btn', 1.2);
+    (r.hits.length ? LINES.soberHit : LINES.sober).forEach(([k, s], i) => push(s, 'ep-' + k, 1.2));
+    if (!r.hits.length) push('<button class="ep-cta" data-go="2">🍶 소주 한 병 마시고 운전대 잡기 →</button>', 'ep-btn', 0.8);
   } else if (!r.hits.length) {
-    LINES.safe.forEach(([k, s], i) => push(s, 'ep-' + k, i === 1 ? 1.6 : 1.8));
+    LINES.safe.forEach(([k, s]) => push(s, 'ep-' + k, 1.2));
   } else {
     // 술 마시고 부딪힘: "한 잔쯤이야" 마신 소주 ○○, 뉴스에선 '○○ 운전자'라고 부릅니다.
     const amount = { stop: '소주 한두 잔', revoke: '소주 한 병', drunk: '소주 두 병' }[r.stage.id];
     const called = r.stage.id === 'stop' ? '음주 운전자' : '만취 운전자';
-    push('"한 잔쯤이야"', 'ep-m', 1.4);
-    push(`마신 ${amount},`, 'ep-m', 1.8);
-    push(`뉴스에선<br>'${called}'라고 부릅니다.`, 'ep-big', 2.4);
+    push('"한 잔쯤이야"', 'ep-m', 1.0);
+    push(`마신 ${amount},`, 'ep-m', 1.2);
+    push(`뉴스에선<br>'${called}'라고 부릅니다.`, 'ep-big', 1.6);
   }
   $('epBody').innerHTML = items.join('');
   $('epBody').querySelectorAll('[data-go]').forEach((b) => b.onclick = () => {
@@ -749,7 +748,7 @@ function buildEpilogue(r) {
     startStage(i);
   });
   $('epScroll').style.transitionDelay = `${t + 0.6}s`;
-  $('epilogue').querySelector('.ep-lights').style.transitionDelay = `${Math.max(2, t - 2.5)}s`;
+  $('epilogue').querySelector('.ep-lights').style.transitionDelay = `${Math.max(1.5, t - 1.5)}s`;
 }
 
 function resultMessage(r) {

@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261218b" />
+  <link rel="stylesheet" href="css/style.css?v=20261218c" />
   <script type="importmap">
     { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
   </script>
@@ -43,14 +43,14 @@
       <p class="sub">처음이라면 <b>키보드·터치</b>를 추천해요</p>
       <div class="how-cards">
         <button class="how-card rec" id="btnKey">
-          <span class="badge">추천</span>
+          <span class="badge">쉬움 · 초심자 추천</span>
           <span class="how-ic key"><kbd>◀</kbd><kbd>▶</kbd></span>
           <b>키보드·터치로 하기</b>
           <span class="how-d">PC는 방향키 ← → 와 스페이스바<br />휴대폰은 손가락 하나로 OK</span>
           <span class="go">바로 시작 →</span>
         </button>
         <button class="how-card cam" id="btnCam">
-          <span class="badge hard">도전 · 어려움</span>
+          <span class="badge hard">어려움 · 고수 추천</span>
           <span class="how-ic">✊<i>↻</i>✊</span>
           <b>카메라로 핸들 잡기</b>
           <span class="how-d">양손 주먹을 쥐고 핸들처럼 돌려요<br />카메라 화면 안에서만 인식돼요</span>
@@ -165,15 +165,18 @@
     <!-- 여운: 경고 문장이 한 줄씩 -->
     <div class="epilogue" id="epilogue">
       <div class="ep-lights"></div>
-      <p class="ep-line ep-sum" id="epSum"></p>
+      <!-- 운전이 끝나자마자 결과 숫자부터 -->
+      <div class="ep-res" id="epRes">
+        <p class="brief-label" id="resLabel"></p>
+        <h2 id="resTitle"></h2>
+        <p class="ep-who" id="resWho"></p>
+        <div class="stats" id="resStats"></div>
+      </div>
       <div class="ep-body" id="epBody"></div>
-      <p class="ep-line ep-scroll" id="epScroll">↓ 내 주행 기록</p>
+      <p class="ep-line ep-scroll" id="epScroll">↓ 더 알아보기</p>
     </div>
 
     <div class="final-inner">
-      <p class="brief-label" id="resLabel"></p>
-      <h2 id="resTitle"></h2>
-      <div class="stats" id="resStats"></div>
       <p class="res-msg" id="resMsg"></p>
 
       <div class="compare-wrap" id="compareWrap">
@@ -216,6 +219,6 @@
   </section>
 
   <video id="video" playsinline muted></video>
-  <script type="module" src="js/main.js?v=20261218b"></script>
+  <script type="module" src="js/main.js?v=20261218c"></script>
 </body>
 </html>
