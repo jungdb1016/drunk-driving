@@ -462,3 +462,21 @@ details.law > :last-child { margin-bottom: 18px; }
 .ep-res { margin-bottom: 22px; }
 .ep-res::after { margin-top: 24px; }
 .ep-btn { margin-top: 22px; }
+
+/* 단계 카드: 버튼을 카드 안 흐름에 넣어 글자가 넘치지 않게 */
+.lv { display: flex; flex-direction: column; padding-bottom: 0 !important; }
+.lv .go { position: static; margin: auto -14px 0; margin-top: 12px; padding: 10px 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lv .d { margin-bottom: 0; }
+.levels.small .lv .go .full { display: none; }
+@media (max-width: 900px) { .lv .go .full { display: none; } }
+/* 엔딩 안 비교 그래프 */
+.epilogue .compare-wrap { position: relative; width: min(720px, 100%); margin: 0 0 8px; }
+.epilogue .compare-wrap .sec-h { font-size: 16px; color: #dcdee3; margin: 4px 0 0; }
+.epilogue .compare { margin: 14px 0 0; }
+.epilogue .compare .row { background: rgba(255,255,255,.05); }
+.ep-res::after { display: none; }
+.ep-body::before { content: ''; display: block; width: 40px; height: 2px; margin: 6px auto 4px; background: rgba(255,255,255,.25); }
+.epilogue .compare-wrap { opacity: 0; transition: opacity .6s .3s; }
+.epilogue.play .compare-wrap { opacity: 1; }
+.lv .d { margin-bottom: 12px; }
+.lv .go { margin-top: auto !important; }

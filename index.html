@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261218l" />
+  <link rel="stylesheet" href="css/style.css?v=20261218n" />
   <script type="importmap">
     { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
   </script>
@@ -25,7 +25,7 @@
     <div class="intro-inner">
       <p class="kicker">연말 음주운전 체험</p>
       <h1>한 잔쯤이야?<br />취한 눈으로<br />운전대를 잡아보세요</h1>
-      <p class="lead">회식이 끝난 밤, 서울의 한 먹자골목.<br />뉴스에서 숫자로만 듣던 혈중알코올농도, <br class="m" />그 상태로 골목길 400m를 직접 운전해 봅니다.</p>
+      <p class="lead">회식이 끝난 밤, 서울의 한 먹자골목.<br />뉴스에서 숫자로만 듣던 혈중알코올농도, <br class="m" />그 상태로 밤 골목길을 직접 운전해 봅니다.</p>
       <p class="step-tag">STEP 1 / 2</p>
       <p class="pick-q">몇 잔 마신 상태로 운전할까요?</p>
       <p class="pick-sub">아래 카드 중 하나를 눌러 주세요</p>
@@ -178,6 +178,11 @@
         <div class="stats" id="resStats"></div>
         <div class="penalty" id="resPenalty"></div>
       </div>
+        <div class="compare-wrap" id="compareWrap">
+        <h3 class="sec-h">농도별로 비교해 보면</h3>
+        <div class="compare" id="compare"></div>
+      </div>
+
       <div class="ep-body" id="epBody"></div>
       <p class="ep-line ep-scroll" id="epScroll">↓ 더 알아보기</p>
     </div>
@@ -185,10 +190,6 @@
     <div class="final-inner">
       <p class="slogan">마셨다면, 운전대 대신 <br class="m" />대리운전·대중교통을.</p>
 
-      <div class="compare-wrap" id="compareWrap">
-        <h3 class="sec-h">농도별로 비교해 보면</h3>
-        <div class="compare" id="compare"></div>
-      </div>
 
       <div class="again-box">
         <h3 class="sec-h">🔁 다른 상태로 다시 달려보기</h3>
@@ -233,6 +234,6 @@
   </section>
 
   <video id="video" playsinline muted></video>
-  <script type="module" src="js/main.js?v=20261218l"></script>
+  <script type="module" src="js/main.js?v=20261218n"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
-import { STAGES, ROAD, COURSE_LENGTH, SIGNAL, GLASS_NOTE, SEG, frame, targetSpeed } from './data.js?v=20261218l';
-import { World } from './scene.js?v=20261218l';
-import { HandWheel, cameraErrorMessage } from './hands.js?v=20261218l';
-import { Sfx } from './sound.js?v=20261218l';
+import { STAGES, ROAD, COURSE_LENGTH, SIGNAL, GLASS_NOTE, SEG, MONO, frame, targetSpeed } from './data.js?v=20261218n';
+import { World } from './scene.js?v=20261218n';
+import { HandWheel, cameraErrorMessage } from './hands.js?v=20261218n';
+import { Sfx } from './sound.js?v=20261218n';
 
 const $ = (id) => document.getElementById(id);
 // 주소 끝에 #gnb를 붙이면 한국일보 공통 상단바 자리를 가짜 바로 보여줌 (겹침 점검용)
@@ -39,7 +39,7 @@ function renderLevels(el, onPick) {
       <span class="v">${st.bac.replace('%', '')}<small>%</small></span>
       <span class="l">${st.id === 'sober' ? '맨정신' : st.drink}</span>
       <span class="d">${st.id === 'sober' ? '술을 마시지 않은 상태' : st.label + ' 수준'}</span>
-      <span class="go">이 상태로 운전하기 →</span>
+      <span class="go"><span class="full">이 상태로 </span>운전하기 →</span>
     </button>`).join('');
   el.querySelectorAll('.lv').forEach((b) => b.onclick = () => onPick(+b.dataset.i, b));
 }
@@ -277,6 +277,7 @@ function loop(now) {
     checkHazards(now);
     updateWarn(inp);
     blink(dt);
+    monologue();
   }
 
   // 장면
@@ -636,6 +637,25 @@ function applyScreenFx(fx) {
   const sc = 1 + spin * 0.014 * surge;
   v.style.transform = spin ? `rotate(${ang.toFixed(2)}deg) scale(${sc.toFixed(3)})` : 'none';
   $('vignette').style.opacity = (fx.vignette * (0.85 + 0.15 * Math.sin(t * 0.7))).toFixed(3);
+}
+
+// 단계별 혼잣말: 정해진 지점에서 한 번씩 (다른 혼잣말이 떠 있으면 잠깐 미룸)
+function monologue() {
+  const M = MONO[STAGES[stageIdx].id];
+  if (!M) return;
+  run.said = run.said || {};
+  const busy = $('thought').classList.contains('on');
+  const say = (k) => { if (!run.said[k] && !busy) { run.said[k] = true; thought(M[k]); } };
+  if (run.t > 1.2) say('start');
+  if (run.s > SEG.alley.s0 + 2) say('alley');
+  if (run.s > SIGNAL.stop + 14) say('after');
+  if (run.s > COURSE_LENGTH - 30) say('end');
+  if (run.hits.length && !run.said.hit) { run.said.hit = true; thought(M.hit); }
+  // 경고가 떴다가 아무 일 없이 사라지면 "휴…"
+  const warnOn = $('warn').classList.contains('on') && !$('warn').classList.contains('info');
+  if (warnOn) run.warnHits = run.hits.length;
+  if (run.prevWarnOn && !warnOn && run.hits.length === run.warnHits) say('phew');
+  run.prevWarnOn = warnOn;
 }
 
 // 운전자 속마음 자막 (핸들 아래쪽)

@@ -58,7 +58,7 @@ const R = 16;
 export const SEGMENTS = [
   { name: 'main',  type: 'straight', len: 150, half: 3.5, walk: 3.5 },
   { name: 'turnR', type: 'arc', len: R * Math.PI / 2, dir: 1, R },
-  { name: 'alley', type: 'straight', len: 72, half: 3.0, walk: 2.6 },
+  { name: 'alley', type: 'straight', len: 54, half: 3.0, walk: 2.6 },
   { name: 'turnL', type: 'arc', len: R * Math.PI / 2, dir: -1, R },
   { name: 'main2', type: 'straight', len: 160, half: 3.5, walk: 3.5 },
 ];
@@ -74,8 +74,8 @@ export const HAZARDS = [
   { type: 'taxi',     s: 52,     lane: 2.7,  w: 1.8, len: 4.5, name: '비상등 켠 정차 택시', react: true },
   { type: 'moto',     s: 90,     lane: 6.5,  w: 0.8, len: 1.9, name: '골목에서 나온 배달 오토바이', short: '오토바이', moveTo: -2.5, trigger: 26, speed: 3.6, react: true },
   { type: 'moto',     s: 134,    lane: -6.5, w: 0.7, len: 1.4, name: '골목에서 튀어나온 전동킥보드', short: '전동킥보드', kick: true, moveTo: 4.5, trigger: 22, speed: 4.2, react: true },
-  { type: 'oncoming', s: B + 18, lane: -1.5, w: 1.8, len: 4.3, name: '마주 오는 차량', speed: 5, trigger: 60 },
-  { type: 'drunkped', s: B + 38, lane: 3.6,  w: 0.6, len: 0.6, name: '차도로 나온 취객', moveTo: -4.4, trigger: 15, speed: 1.9, react: true },
+  { type: 'oncoming', s: B + 12, lane: -1.5, w: 1.8, len: 4.3, name: '마주 오는 차량', speed: 5, trigger: 60 },
+  { type: 'drunkped', s: B + 30, lane: 3.6,  w: 0.6, len: 0.6, name: '차도로 나온 취객', moveTo: -4.4, trigger: 15, speed: 1.9, react: true },
   { type: 'crosser',  s: SIGNAL.cross[0] + 2, lane: 4.3, w: 0.6, len: 0.6, name: '횡단보도 보행자', moveTo: -5.5, speed: 2.6, wait: 0 },
   { type: 'crosser',  s: SIGNAL.cross[0] + 1, lane: 5.0, w: 0.6, len: 0.6, name: '횡단보도 보행자', moveTo: -5.5, speed: 2.5, wait: 0.3 },
   { type: 'crosser',  s: SIGNAL.cross[0] + 3, lane: 5.6, w: 0.6, len: 0.6, name: '횡단보도 보행자', moveTo: -5.5, speed: 2.8, wait: 0.6 },
@@ -84,7 +84,7 @@ export const HAZARDS = [
   { type: 'moto',     s: C + 98, lane: 6.5, w: 0.8, len: 1.9, name: '골목에서 나온 배달 오토바이', short: '오토바이', moveTo: -2.5, trigger: 24, speed: 3.8, react: true },
 ];
 // 골목 틈 [s0, s1, side]
-export const ALLEYS = [[84, 96, 1], [128, 140, -1], [B + 50, B + 56, -1], [C + 52, C + 58, 1], [C + 92, C + 104, 1]];
+export const ALLEYS = [[84, 96, 1], [128, 140, -1], [B + 40, B + 46, -1], [C + 52, C + 58, 1], [C + 92, C + 104, 1]];
 
 export const ROAD = { speed: 11.1, slow: 6.9 }; // 큰길 40km/h, 먹자골목·회전 25km/h
 
@@ -155,3 +155,13 @@ export function straightExt(seg, s, lane) {
   const tx = Math.sin(F.th), tz = -Math.cos(F.th), rx = Math.cos(F.th), rz = Math.sin(F.th);
   return { x: F.x + tx * d + rx * lane, z: F.z + tz * d + rz * lane, th: F.th };
 }
+
+// 운전 중 혼잣말: 단계별로 정해진 지점에서 한 번씩
+// start = 출발 직후, alley = 먹자골목 들어설 때, after = 신호등 지난 뒤, end = 도착 직전
+// hit = 처음 부딪혔을 때, phew = 위험을 무사히 넘겼을 때(첫 번째만)
+export const MONO = {
+  sober:  { start: '오늘은 한 잔도 안 마셨으니까, 조심히 가자', alley: '골목에 사람이 많네… 천천히 가야겠다', after: '신호 잘 보고… 좋아', end: '다 왔다. 맨정신이라 다행이다', hit: '깜짝이야! 맨정신인데도 이렇게 위험하다니', phew: '휴, 하마터면 큰일 날 뻔했다' },
+  stop:   { start: '딱 한두 잔인데 뭐… 괜찮겠지', alley: '얼굴이 좀 달아오르네', after: '방금… 브레이크 좀 늦게 밟았나?', end: '별일 없었으니까 괜찮은 거지?', hit: '어? 분명 봤는데… 왜 늦었지?', phew: '휴… 조금만 늦었으면 큰일 날 뻔' },
+  revoke: { start: '아 너무 많이 마셨나… 지금이라도 대리를 부를까', alley: '간판 불빛이 왜 이렇게 번지지', after: '신호가… 빨간불이었나?', end: '거의 다 왔어, 조금만 더', hit: '방금 뭐… 친 거 아니야?', phew: '휴… 운이 좋았다' },
+  drunk:  { start: '괜찮아, 나 하나도 안 취했어', alley: '길이 왜 이렇게 흔들려…', after: '방금 사람… 지나갔나?', end: '집이… 어느 쪽이었더라', hit: '뭐야… 방금 무슨 소리였지?', phew: '어… 지나갔나…?' },
+};
