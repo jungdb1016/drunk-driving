@@ -438,3 +438,4 @@ body.gnb-preview::before { content: 'hankookilbo  ·  공통 GNB 자리 (로고 
 .law tr.me th { color: #ff8a80; }
 .law-h2 { margin-top: 20px; }
 .law-src { margin-top: 12px; font-size: 12px; color: var(--mute); line-height: 1.6; }
+.law-src a { color: #c3c6cd; text-decoration: underline; }
