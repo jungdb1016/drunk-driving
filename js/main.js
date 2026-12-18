@@ -1,7 +1,7 @@
-import { STAGES, ROAD, COURSE_LENGTH, SIGNAL, GLASS_NOTE, SEG, frame, targetSpeed } from './data.js?v=20261218c';
-import { World } from './scene.js?v=20261218c';
-import { HandWheel, cameraErrorMessage } from './hands.js?v=20261218c';
-import { Sfx } from './sound.js?v=20261218c';
+import { STAGES, ROAD, COURSE_LENGTH, SIGNAL, GLASS_NOTE, SEG, frame, targetSpeed } from './data.js?v=20261218d';
+import { World } from './scene.js?v=20261218d';
+import { HandWheel, cameraErrorMessage } from './hands.js?v=20261218d';
+import { Sfx } from './sound.js?v=20261218d';
 
 const $ = (id) => document.getElementById(id);
 // 주소 끝에 #gnb를 붙이면 한국일보 공통 상단바 자리를 가짜 바로 보여줌 (겹침 점검용)
@@ -51,6 +51,14 @@ renderLevels($('levels'), (i) => {
   show('how');
 });
 $('btnBack').onclick = () => show('intro');
+// 엔딩: 다시 달리기 / 처음으로
+function retryStage(i) {
+  picked = i;
+  if (!(mode === 'hand' && hand && hand.ready)) mode = 'key';
+  startStage(i);
+}
+$('btnRetry').onclick = () => retryStage(stageIdx);
+$('btnHome').onclick = () => { show('intro'); $('intro').scrollTop = 0; };
 
 $('btnCam').onclick = async () => {
   initAudio();
@@ -708,8 +716,10 @@ function showFinal(r) {
   $('final').scrollTop = 0;
   const ep = $('epilogue');
   ep.classList.remove('play'); void ep.offsetWidth;
+  $('againBar').classList.remove('on'); void $('againBar').offsetWidth;
   requestAnimationFrame(() => {
     ep.classList.add('play');
+    $('againBar').classList.add('on');
     document.querySelectorAll('.fill').forEach((f) => { f.style.width = f.dataset.w; });
   });
 }
@@ -748,6 +758,7 @@ function buildEpilogue(r) {
     startStage(i);
   });
   $('epScroll').style.transitionDelay = `${t + 0.6}s`;
+  $('againBar').style.transitionDelay = `${Math.min(t, 3)}s`;
   $('epilogue').querySelector('.ep-lights').style.transitionDelay = `${Math.max(1.5, t - 1.5)}s`;
 }
 

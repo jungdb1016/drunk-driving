@@ -408,3 +408,16 @@ body.gnb-preview::before { content: 'hankookilbo  ·  공통 GNB 자리 (로고 
 .ep-big { transition-duration: 1.2s !important; }
 .final-inner > .res-msg { margin-top: 28px; }
 .ep-who { margin-top: 8px; font-size: 15px; color: #c3c6cd; word-break: keep-all; }
+
+/* 엔딩: 화면 아래 고정 '다시 달리기' 바 */
+.again-bar { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 50; display: flex; gap: 8px; padding: 6px; border-radius: 999px; background: rgba(20,22,28,.88); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 10px 30px rgba(0,0,0,.5); opacity: 0; transform: translate(-50%, 20px); pointer-events: none; transition: opacity .5s, transform .5s; }
+.again-bar.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.again-bar button { padding: 12px 20px; border-radius: 999px; font-size: 15px; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.ab-retry { background: var(--accent); color: #111; }
+.ab-home { background: rgba(255,255,255,.12); color: #fff; }
+.again-bar button:hover { filter: brightness(1.1); }
+#final { padding-bottom: 90px; }
+.again-box { margin: 36px 0 10px; padding: 22px 18px 18px; border-radius: 18px; border: 1.5px solid rgba(255,197,49,.45); background: rgba(255,197,49,.06); }
+.again-box .sec-h { margin-top: 0; }
+.again-sub { font-size: 13px; color: var(--mute); margin: -4px 0 14px; }
+@media (max-width: 400px) { .again-bar button { padding: 11px 15px; font-size: 14px; } }
