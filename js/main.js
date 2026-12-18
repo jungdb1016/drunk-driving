@@ -1,7 +1,7 @@
-import { STAGES, ROAD, COURSE_LENGTH, SIGNAL, GLASS_NOTE, SEG, MONO, frame, targetSpeed } from './data.js?v=20261218n';
-import { World } from './scene.js?v=20261218n';
-import { HandWheel, cameraErrorMessage } from './hands.js?v=20261218n';
-import { Sfx } from './sound.js?v=20261218n';
+import { STAGES, ROAD, COURSE_LENGTH, SIGNAL, GLASS_NOTE, SEG, MONO, frame, targetSpeed } from './data.js?v=20261218o';
+import { World } from './scene.js?v=20261218o';
+import { HandWheel, cameraErrorMessage } from './hands.js?v=20261218o';
+import { Sfx } from './sound.js?v=20261218o';
 
 const $ = (id) => document.getElementById(id);
 // 주소 끝에 #gnb를 붙이면 한국일보 공통 상단바 자리를 가짜 바로 보여줌 (겹침 점검용)
@@ -768,6 +768,7 @@ const LINES = {
   soberHit: [['m', '맨정신도 쉽지 않은 밤 골목 운전'], ['m', '그런데 부장님이 2차를 가자고 하네요.'], ['big', '집 앞이니까<br>괜찮겠지…?']],
   safe: [['m', '이번엔 아무도 다치지 않았습니다.'], ['m', '운이 좋았을 뿐입니다.'], ['big', '다음 한 잔에도,<br>운이 따를까요?']],
 };
+let hitEndingCount = 0;
 function buildEpilogue(r) {
   const items = [];
   let t = 0.9;
@@ -781,9 +782,14 @@ function buildEpilogue(r) {
     // 술 마시고 부딪힘: "한 잔쯤이야" 마신 소주 ○○, 뉴스에선 '○○ 운전자'라고 부릅니다.
     const amount = { stop: '소주 한두 잔', revoke: '소주 한 병', drunk: '소주 두 병' }[r.stage.id];
     const called = r.stage.id === 'stop' ? '음주 운전자' : '만취 운전자';
-    push('"한 잔쯤이야"', 'ep-m', 1.0);
-    push(`마신 ${amount},`, 'ep-m', 1.2);
-    push(`뉴스에선<br>'${called}'라고 부릅니다.`, 'ep-big', 1.6);
+    // 결과를 볼 때마다 다른 문구 (순서대로 돌아가며)
+    const sets = [
+      [['m', '"한 잔쯤이야"'], ['m', `마신 ${amount},`], ['big', `뉴스에선<br>'${called}'라고 부릅니다.`]],
+      [['m', "'금방 가니까'라는 마음으로 잡은 핸들,"], ['big', '도로 위의<br>살인병기가 됩니다.']],
+      [['m', '순간의 선택, 평생의 후회.'], ['m', '평범했던 누군가의 일상이'], ['big', "당신의 잘못된 선택으로<br>'지옥'이 됩니다."]],
+      [['m', '대리비 몇만 원을 아끼려다'], ['m', '벌금 수천만 원,'], ['big', '되돌릴 수 없는<br>사고를 냅니다.']],
+    ];
+    sets[hitEndingCount++ % sets.length].forEach(([k, txt], i, a) => push(txt, 'ep-' + k, i === a.length - 1 ? 1.6 : 1.1));
   }
   $('epBody').innerHTML = items.join('');
   $('epBody').querySelectorAll('[data-go]').forEach((b) => b.onclick = () => {
