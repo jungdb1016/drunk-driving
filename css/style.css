@@ -275,7 +275,8 @@ br.m { display: none; }
 .how-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 24px; }
 .how-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 26px 16px 0; border-radius: 18px; background: rgba(255,255,255,.05); border: 1.5px solid rgba(255,255,255,.15); overflow: hidden; transition: transform .15s, border-color .15s, background .15s; }
 .how-card:hover { transform: translateY(-3px); border-color: var(--accent); background: rgba(255,197,49,.08); }
-.how-card.cam { border-color: rgba(255,197,49,.6); }
+.how-card.rec { border-color: rgba(255,197,49,.6); background: rgba(255,197,49,.06); }
+.how-card .badge.hard { color: #fff; background: rgba(255,255,255,.18); }
 .how-card .badge { position: absolute; top: 10px; right: 10px; font-size: 11px; font-weight: 700; color: #111; background: var(--accent); padding: 3px 8px; border-radius: 999px; }
 .how-ic { font-size: 40px; height: 56px; display: flex; align-items: center; gap: 4px; }
 .how-ic i { font-style: normal; font-size: 28px; color: var(--accent); }
@@ -283,7 +284,7 @@ br.m { display: none; }
 .how-card b { font-size: 18px; color: #fff; margin-top: 4px; }
 .how-d { font-size: 13px; color: #c3c6cd; line-height: 1.6; min-height: 42px; }
 .how-card .go { align-self: stretch; margin: 14px -16px 0; padding: 12px; font-size: 14px; font-weight: 700; color: #111; background: var(--accent); }
-.how-card:not(.cam) .go { background: rgba(255,255,255,.14); color: #fff; }
+.how-card:not(.rec) .go { background: rgba(255,255,255,.14); color: #fff; }
 #btnBack { margin-top: 10px; }
 @media (max-width: 600px) {
   .how-cards { grid-template-columns: 1fr; }

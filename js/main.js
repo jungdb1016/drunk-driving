@@ -1,7 +1,7 @@
-import { STAGES, ROAD, COURSE_LENGTH, SIGNAL, GLASS_NOTE, SEG, frame, targetSpeed } from './data.js?v=20261218a';
-import { World } from './scene.js?v=20261218a';
-import { HandWheel, cameraErrorMessage } from './hands.js?v=20261218a';
-import { Sfx } from './sound.js?v=20261218a';
+import { STAGES, ROAD, COURSE_LENGTH, SIGNAL, GLASS_NOTE, SEG, frame, targetSpeed } from './data.js?v=20261218b';
+import { World } from './scene.js?v=20261218b';
+import { HandWheel, cameraErrorMessage } from './hands.js?v=20261218b';
+import { Sfx } from './sound.js?v=20261218b';
 
 const $ = (id) => document.getElementById(id);
 // 주소 끝에 #gnb를 붙이면 한국일보 공통 상단바 자리를 가짜 바로 보여줌 (겹침 점검용)
