@@ -1,7 +1,7 @@
-import { STAGES, ROAD, COURSE_LENGTH, SIGNAL, GLASS_NOTE, SEG, frame, targetSpeed } from './data.js?v=20261218d';
-import { World } from './scene.js?v=20261218d';
-import { HandWheel, cameraErrorMessage } from './hands.js?v=20261218d';
-import { Sfx } from './sound.js?v=20261218d';
+import { STAGES, ROAD, COURSE_LENGTH, SIGNAL, GLASS_NOTE, SEG, frame, targetSpeed } from './data.js?v=20261218e';
+import { World } from './scene.js?v=20261218e';
+import { HandWheel, cameraErrorMessage } from './hands.js?v=20261218e';
+import { Sfx } from './sound.js?v=20261218e';
 
 const $ = (id) => document.getElementById(id);
 // 주소 끝에 #gnb를 붙이면 한국일보 공통 상단바 자리를 가짜 바로 보여줌 (겹침 점검용)
@@ -688,6 +688,19 @@ function showFinal(r) {
     <div class="stat ${r.violations ? 'bad' : ''}"><div class="v">${r.violations}<small>회</small></div><div class="k">신호위반</div></div>
     <div class="stat ${r.blind > 0 ? 'bad' : ''}"><div class="v">${Math.round(r.blind)}<small>m</small></div><div class="k">눈 감고 달린 거리</div></div>`;
   $('resMsg').textContent = resultMessage(r);
+  // 이 상태로 단속·사고 났다면 받게 될 처벌
+  const PEN = {
+    stop: ['면허정지 · 벌점 100점', '1년 이하 징역 또는 500만 원 이하 벌금'],
+    revoke: ['면허취소', '1~2년 징역 또는 500만~1,000만 원 벌금'],
+    drunk: ['면허취소', '2~5년 징역 또는 1,000만~2,000만 원 벌금'],
+  }[st.id];
+  const hurt = r.hits.some((h) => PERSON.test(h));
+  $('resPenalty').classList.toggle('on', !!PEN);
+  $('resPenalty').innerHTML = PEN ? `
+    <div class="pen-row"><span class="pen-k">${st.bac} 단속되면</span><span class="pen-v"><b>${PEN[0]}</b> · ${PEN[1]}</span></div>
+    ${r.hits.length ? `<div class="pen-row hot"><span class="pen-k">${hurt ? '사람을 쳤습니다' : '사람이 다쳤다면'}</span><span class="pen-v"><b>1~15년 징역</b> 또는 1,000만~3,000만 원 벌금<br><small>숨지게 하면 무기 또는 3년 이상 징역</small></span></div>` : ''}` : '';
+  document.querySelectorAll('#lawTable tr[data-st]').forEach((tr) => tr.classList.toggle('me', tr.dataset.st === st.id));
+  document.querySelectorAll('.law tr[data-acc]').forEach((tr) => tr.classList.toggle('me', !!PEN && r.hits.length > 0));
 
   // 두 단계 이상 달렸으면 비교
   const done = results.map((x, i) => x && { ...x, i }).filter(Boolean);

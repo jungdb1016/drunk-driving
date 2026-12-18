@@ -421,3 +421,20 @@ body.gnb-preview::before { content: 'hankookilbo  ·  공통 GNB 자리 (로고 
 .again-box .sec-h { margin-top: 0; }
 .again-sub { font-size: 13px; color: var(--mute); margin: -4px 0 14px; }
 @media (max-width: 400px) { .again-bar button { padding: 11px 15px; font-size: 14px; } }
+
+/* 결과: 이 상태의 처벌 */
+.penalty { display: none; margin-top: 12px; text-align: left; border-radius: 14px; background: rgba(255,59,48,.08); border: 1px solid rgba(255,59,48,.35); padding: 4px 16px; }
+.penalty.on { display: block; }
+.pen-row { display: flex; gap: 14px; align-items: baseline; padding: 11px 0; font-size: 14px; color: #e3e5ea; line-height: 1.55; word-break: keep-all; }
+.pen-row + .pen-row { border-top: 1px solid rgba(255,255,255,.08); }
+.pen-k { flex: none; width: 110px; font-size: 13px; font-weight: 700; color: #ff8a80; }
+.pen-v b { color: #fff; }
+.pen-v small { color: var(--mute); font-size: 12.5px; }
+.pen-row.hot .pen-k { color: #ff5a4f; }
+@media (max-width: 640px) { .pen-row { flex-direction: column; gap: 2px; } .pen-k { width: auto; } }
+.law tr:first-child th { color: var(--mute); font-size: 12px; font-weight: 600; }
+.law td { padding-right: 10px; }
+.law tr.me th, .law tr.me td { background: rgba(255,59,48,.12); color: #fff; }
+.law tr.me th { color: #ff8a80; }
+.law-h2 { margin-top: 20px; }
+.law-src { margin-top: 12px; font-size: 12px; color: var(--mute); line-height: 1.6; }
