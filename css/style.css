@@ -439,3 +439,20 @@ body.gnb-preview::before { content: 'hankookilbo  ·  공통 GNB 자리 (로고 
 .law-h2 { margin-top: 20px; }
 .law-src { margin-top: 12px; font-size: 12px; color: var(--mute); line-height: 1.6; }
 .law-src a { color: #c3c6cd; text-decoration: underline; }
+
+/* 결과 단순화 */
+.ep-res .stats { grid-template-columns: repeat(var(--n, 4), minmax(0, 150px)); justify-content: center; }
+@media (max-width: 640px) { .ep-res .stats { grid-template-columns: repeat(var(--n), 1fr); } .ep-res .stats.n4 { grid-template-columns: repeat(2, 1fr); } .ep-res .stat .v { font-size: 26px; } }
+.penalty { text-align: center; padding: 12px 16px; }
+.penalty p { font-size: 15px; color: #e3e5ea; line-height: 1.6; word-break: keep-all; }
+.penalty p b { color: #fff; }
+.penalty p.hot { margin-top: 4px; color: #ff8a80; }
+.penalty p.hot b { color: #ff5a4f; }
+.slogan { margin: 8px 0 8px; font-size: clamp(22px, 4vw, 28px); font-weight: 900; color: #fff; line-height: 1.5; text-align: center; word-break: keep-all; }
+details.law { padding: 0; }
+details.law summary { cursor: pointer; list-style: none; padding: 16px 18px; font-size: 15px; font-weight: 700; color: #dcdee3; }
+details.law summary::-webkit-details-marker { display: none; }
+details.law summary::after { content: '＋'; float: right; color: var(--mute); }
+details.law[open] summary::after { content: '－'; }
+details.law > :not(summary) { margin-left: 18px; margin-right: 18px; }
+details.law > :last-child { margin-bottom: 18px; }

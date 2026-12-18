@@ -1,7 +1,7 @@
-import { STAGES, ROAD, COURSE_LENGTH, SIGNAL, GLASS_NOTE, SEG, frame, targetSpeed } from './data.js?v=20261218f';
-import { World } from './scene.js?v=20261218f';
-import { HandWheel, cameraErrorMessage } from './hands.js?v=20261218f';
-import { Sfx } from './sound.js?v=20261218f';
+import { STAGES, ROAD, COURSE_LENGTH, SIGNAL, GLASS_NOTE, SEG, frame, targetSpeed } from './data.js?v=20261218h';
+import { World } from './scene.js?v=20261218h';
+import { HandWheel, cameraErrorMessage } from './hands.js?v=20261218h';
+import { Sfx } from './sound.js?v=20261218h';
 
 const $ = (id) => document.getElementById(id);
 // 주소 끝에 #gnb를 붙이면 한국일보 공통 상단바 자리를 가짜 바로 보여줌 (겹침 점검용)
@@ -338,10 +338,9 @@ function updateWarn(inp) {
     }
   }
   const toStop = SIGNAL.stop - run.s;
-  if ((run.sig.state === 'yellow' || run.sig.state === 'red') && toStop > -3 && toStop < 48) {
+  // 신호등 경고는 정지선 가까이(약 25m)에서만
+  if ((run.sig.state === 'yellow' || run.sig.state === 'red') && toStop > -3 && toStop < 25) {
     w = { kind: 'brake', what: run.sig.state === 'red' ? '빨간불! 보행자!' : '신호가 바뀝니다!', d: toStop, low: true };
-  } else if (!w && run.sig.state === 'green' && !run.sig.done && toStop > 40 && toStop < 75) {
-    w = { kind: 'info', what: '🚦 곧 신호등', d: toStop, low: true };
   }
   const el = $('warn');
   if (!w) { el.className = 'warn'; run.warnKey = null; return; }
@@ -682,23 +681,21 @@ function showFinal(r) {
   $('resLabel').textContent = `${st.bac} ${st.label}`;
   $('resWho').textContent = r.hits.length ? `${withJosa(r.hits.join(', '))} 부딪혔습니다` : `먹자골목 ${COURSE_LENGTH}m를 무사히 달렸습니다`;
   $('resTitle').textContent = r.hits.length ? `${r.hits.length}번 부딪혔습니다` : '사고 없이 도착했습니다';
-  $('resStats').innerHTML = `
-    <div class="stat ${r.hits.length ? 'bad' : ''}"><div class="v">${r.hits.length}<small>회</small></div><div class="k">충돌</div></div>
-    <div class="stat"><div class="v">${r.react !== null ? r.react.toFixed(2) + '<small>초</small>' : r.missed ? '없음' : '–'}</div><div class="k">평균 반응 시간${r.missed ? ` · 못 본 위험 ${r.missed}개` : ''}</div></div>
-    <div class="stat ${r.violations ? 'bad' : ''}"><div class="v">${r.violations}<small>회</small></div><div class="k">신호위반</div></div>
-    <div class="stat ${r.blind > 0 ? 'bad' : ''}"><div class="v">${Math.round(r.blind)}<small>m</small></div><div class="k">눈 감고 달린 거리</div></div>`;
-  $('resMsg').textContent = resultMessage(r);
+  const tiles = [
+    `<div class="stat ${r.hits.length ? 'bad' : ''}"><div class="v">${r.hits.length}<small>회</small></div><div class="k">충돌</div></div>`,
+    `<div class="stat"><div class="v">${r.react !== null ? r.react.toFixed(2) + '<small>초</small>' : r.missed ? '없음' : '–'}</div><div class="k">반응 시간</div></div>`,
+  ];
+  if (r.violations) tiles.push(`<div class="stat bad"><div class="v">${r.violations}<small>회</small></div><div class="k">신호위반</div></div>`);
+  if (r.blind > 0) tiles.push(`<div class="stat bad"><div class="v">${Math.round(r.blind)}<small>m</small></div><div class="k">눈 감고 달림</div></div>`);
+  $('resStats').innerHTML = tiles.join('');
+  $('resStats').style.setProperty('--n', tiles.length);
+  $('resStats').classList.toggle('n4', tiles.length === 4);
   // 이 상태로 단속·사고 났다면 받게 될 처벌
-  const PEN = {
-    stop: ['면허정지 · 벌점 100점', '1년 이하 징역 또는 500만 원 이하 벌금'],
-    revoke: ['면허취소', '1~2년 징역 또는 500만~1,000만 원 벌금'],
-    drunk: ['면허취소', '2~5년 징역 또는 1,000만~2,000만 원 벌금'],
-  }[st.id];
+  const PEN = { stop: ['면허정지', '징역 1년'], revoke: ['면허취소', '징역 2년'], drunk: ['면허취소', '징역 5년'] }[st.id];
   const hurt = r.hits.some((h) => PERSON.test(h));
   $('resPenalty').classList.toggle('on', !!PEN);
-  $('resPenalty').innerHTML = PEN ? `
-    <div class="pen-row"><span class="pen-k">${st.bac} 단속되면</span><span class="pen-v"><b>${PEN[0]}</b> · ${PEN[1]}</span></div>
-    ${r.hits.length ? `<div class="pen-row hot"><span class="pen-k">${hurt ? '사람을 쳤습니다' : '사람이 다쳤다면'}</span><span class="pen-v"><b>1~15년 징역</b> 또는 1,000만~3,000만 원 벌금<br><small>숨지게 하면 무기 또는 3년 이상 징역</small></span></div>` : ''}` : '';
+  $('resPenalty').innerHTML = PEN ? `<p>⚖️ 이대로 단속되면 <b>${PEN[0]} · 최대 ${PEN[1]}</b></p>` +
+    (r.hits.length ? `<p class="hot">${hurt ? '사람을 쳤으니' : '사람이 다쳤다면'} <b>최대 징역 15년</b></p>` : '') : '';
   document.querySelectorAll('#lawTable tr[data-st]').forEach((tr) => tr.classList.toggle('me', tr.dataset.st === st.id));
   document.querySelectorAll('.law tr[data-acc]').forEach((tr) => tr.classList.toggle('me', !!PEN && r.hits.length > 0));
 
