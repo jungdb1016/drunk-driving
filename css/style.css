@@ -456,3 +456,4 @@ details.law summary::after { content: '＋'; float: right; color: var(--mute); }
 details.law[open] summary::after { content: '－'; }
 details.law > :not(summary) { margin-left: 18px; margin-right: 18px; }
 details.law > :last-child { margin-bottom: 18px; }
+.law .law-title { font-size: 17px; margin-bottom: 14px; color: #fff; }

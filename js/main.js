@@ -1,7 +1,7 @@
-import { STAGES, ROAD, COURSE_LENGTH, SIGNAL, GLASS_NOTE, SEG, frame, targetSpeed } from './data.js?v=20261218h';
-import { World } from './scene.js?v=20261218h';
-import { HandWheel, cameraErrorMessage } from './hands.js?v=20261218h';
-import { Sfx } from './sound.js?v=20261218h';
+import { STAGES, ROAD, COURSE_LENGTH, SIGNAL, GLASS_NOTE, SEG, frame, targetSpeed } from './data.js?v=20261218i';
+import { World } from './scene.js?v=20261218i';
+import { HandWheel, cameraErrorMessage } from './hands.js?v=20261218i';
+import { Sfx } from './sound.js?v=20261218i';
 
 const $ = (id) => document.getElementById(id);
 // 주소 끝에 #gnb를 붙이면 한국일보 공통 상단바 자리를 가짜 바로 보여줌 (겹침 점검용)
@@ -163,7 +163,7 @@ function beginDrive() {
   if (hand) { hand.preview = $('drivePreview'); hand.pctx = hand.preview.getContext('2d'); }
 
   run = {
-    fx, s: 0, lane: 1.75, psi: 0, speed: ROAD.speed, t: 0, last: performance.now(),
+    fx, s: 14, lane: 1.75, psi: 0, speed: ROAD.speed, t: 0, last: performance.now(),
     started: false, countdown: 4, buf: [], applied: { steer: 0, brake: 0 },
     hits: [], offroad: 0, offNow: false, centerTime: 0, blindDist: 0, violations: 0,
     sig: { state: 'green', t: 0, done: false, seenAt: null, reacted: false },
@@ -685,8 +685,8 @@ function showFinal(r) {
     `<div class="stat ${r.hits.length ? 'bad' : ''}"><div class="v">${r.hits.length}<small>회</small></div><div class="k">충돌</div></div>`,
     `<div class="stat"><div class="v">${r.react !== null ? r.react.toFixed(2) + '<small>초</small>' : r.missed ? '없음' : '–'}</div><div class="k">반응 시간</div></div>`,
   ];
-  if (r.violations) tiles.push(`<div class="stat bad"><div class="v">${r.violations}<small>회</small></div><div class="k">신호위반</div></div>`);
-  if (r.blind > 0) tiles.push(`<div class="stat bad"><div class="v">${Math.round(r.blind)}<small>m</small></div><div class="k">눈 감고 달림</div></div>`);
+  tiles.push(`<div class="stat ${r.violations ? 'bad' : ''}"><div class="v">${r.violations}<small>회</small></div><div class="k">신호위반</div></div>`);
+  tiles.push(`<div class="stat ${r.blind > 0 ? 'bad' : ''}"><div class="v">${Math.round(r.blind)}<small>m</small></div><div class="k">눈 감고 달린 거리</div></div>`);
   $('resStats').innerHTML = tiles.join('');
   $('resStats').style.setProperty('--n', tiles.length);
   $('resStats').classList.toggle('n4', tiles.length === 4);

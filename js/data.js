@@ -66,7 +66,7 @@ let acc = 0;
 SEGMENTS.forEach((g) => { g.s0 = acc; acc += g.len; g.s1 = acc; });
 export const SEG = Object.fromEntries(SEGMENTS.map((g) => [g.name, g]));
 
-export const COURSE_LENGTH = Math.round(SEG.main2.s0 + 135);              // ≈ 400m
+export const COURSE_LENGTH = Math.round(SEG.main2.s0 + 120);              // ≈ 400m
 const C = SEG.main2.s0;                                                    // 두 번째 큰길 시작
 export const SIGNAL = { stop: C + 32, cross: [C + 34, C + 38], head: C + 40, yellowAt: 46, yellowLen: 1.6, redLen: 4 };
 const B = SEG.alley.s0;                                                    // 먹자골목 시작
@@ -79,12 +79,12 @@ export const HAZARDS = [
   { type: 'crosser',  s: SIGNAL.cross[0] + 2, lane: 4.3, w: 0.6, len: 0.6, name: '횡단보도 보행자', moveTo: -5.5, speed: 2.6, wait: 0 },
   { type: 'crosser',  s: SIGNAL.cross[0] + 1, lane: 5.0, w: 0.6, len: 0.6, name: '횡단보도 보행자', moveTo: -5.5, speed: 2.5, wait: 0.3 },
   { type: 'crosser',  s: SIGNAL.cross[0] + 3, lane: 5.6, w: 0.6, len: 0.6, name: '횡단보도 보행자', moveTo: -5.5, speed: 2.8, wait: 0.6 },
-  { type: 'double',   s: C + 74, lane: 2.6,  w: 1.9, len: 4.5, name: '불 꺼진 이중주차 차량', react: true },
-  { type: 'oncoming', s: C + 82, lane: -1.7, w: 1.9, len: 4.3, name: '마주 오는 차량', speed: 9, trigger: 120 },
-  { type: 'moto',     s: C + 112, lane: 6.5, w: 0.8, len: 1.9, name: '골목에서 나온 배달 오토바이', short: '오토바이', moveTo: -2.5, trigger: 24, speed: 3.8, react: true },
+  { type: 'double',   s: C + 64, lane: 2.6,  w: 1.9, len: 4.5, name: '불 꺼진 이중주차 차량', react: true },
+  { type: 'oncoming', s: C + 72, lane: -1.7, w: 1.9, len: 4.3, name: '마주 오는 차량', speed: 9, trigger: 120 },
+  { type: 'moto',     s: C + 98, lane: 6.5, w: 0.8, len: 1.9, name: '골목에서 나온 배달 오토바이', short: '오토바이', moveTo: -2.5, trigger: 24, speed: 3.8, react: true },
 ];
 // 골목 틈 [s0, s1, side]
-export const ALLEYS = [[84, 96, 1], [128, 140, -1], [B + 50, B + 56, -1], [C + 52, C + 58, 1], [C + 106, C + 118, 1]];
+export const ALLEYS = [[84, 96, 1], [128, 140, -1], [B + 50, B + 56, -1], [C + 52, C + 58, 1], [C + 92, C + 104, 1]];
 
 export const ROAD = { speed: 11.1, slow: 6.9 }; // 큰길 40km/h, 먹자골목·회전 25km/h
 
