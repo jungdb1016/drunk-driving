@@ -67,7 +67,7 @@ export class HandWheel {
   _initWorker() {
     return new Promise((resolve, reject) => {
       let w;
-      try { w = new Worker(new URL('./hand-worker.js?v=20261218i', import.meta.url), { type: 'module' }); }
+      try { w = new Worker(new URL('./hand-worker.js?v=20261218l', import.meta.url), { type: 'module' }); }
       catch (err) { reject(err); return; }
       const timer = setTimeout(() => { w.terminate(); reject(new Error('worker timeout')); }, 20000);
       w.onmessage = (e) => {

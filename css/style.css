@@ -457,3 +457,8 @@ details.law[open] summary::after { content: '－'; }
 details.law > :not(summary) { margin-left: 18px; margin-right: 18px; }
 details.law > :last-child { margin-bottom: 18px; }
 .law .law-title { font-size: 17px; margin-bottom: 14px; color: #fff; }
+/* 아래 고정 버튼 바에 2차 버튼이 가리지 않도록 */
+.epilogue { padding-bottom: 110px; }
+.ep-res { margin-bottom: 22px; }
+.ep-res::after { margin-top: 24px; }
+.ep-btn { margin-top: 22px; }

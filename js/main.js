@@ -1,7 +1,7 @@
-import { STAGES, ROAD, COURSE_LENGTH, SIGNAL, GLASS_NOTE, SEG, frame, targetSpeed } from './data.js?v=20261218i';
-import { World } from './scene.js?v=20261218i';
-import { HandWheel, cameraErrorMessage } from './hands.js?v=20261218i';
-import { Sfx } from './sound.js?v=20261218i';
+import { STAGES, ROAD, COURSE_LENGTH, SIGNAL, GLASS_NOTE, SEG, frame, targetSpeed } from './data.js?v=20261218l';
+import { World } from './scene.js?v=20261218l';
+import { HandWheel, cameraErrorMessage } from './hands.js?v=20261218l';
+import { Sfx } from './sound.js?v=20261218l';
 
 const $ = (id) => document.getElementById(id);
 // 주소 끝에 #gnb를 붙이면 한국일보 공통 상단바 자리를 가짜 바로 보여줌 (겹침 점검용)
@@ -58,6 +58,9 @@ function retryStage(i) {
   startStage(i);
 }
 $('btnRetry').onclick = () => retryStage(stageIdx);
+$('final').addEventListener('scroll', () => {
+  if ($('epBody').querySelector('.ep-cta') && $('final').scrollTop > 160) $('againBar').classList.add('on');
+}, { passive: true });
 $('btnHome').onclick = () => { show('intro'); $('intro').scrollTop = 0; };
 
 $('btnCam').onclick = async () => {
@@ -729,7 +732,8 @@ function showFinal(r) {
   $('againBar').classList.remove('on'); void $('againBar').offsetWidth;
   requestAnimationFrame(() => {
     ep.classList.add('play');
-    $('againBar').classList.add('on');
+    // 2차 버튼이 있는 엔딩은 스크롤을 내린 뒤에 아래 버튼 바를 보여줌(겹치지 않게)
+    $('againBar').classList.toggle('on', !$('epBody').querySelector('.ep-cta'));
     document.querySelectorAll('.fill').forEach((f) => { f.style.width = f.dataset.w; });
   });
 }
@@ -741,7 +745,7 @@ function withJosa(w) {
 const PERSON = /보행자|취객|오토바이|킥보드/;
 const LINES = {
   sober: [['m', '맨정신으로는 무사히 도착했습니다.'], ['m', '그런데 부장님이 2차를 가자고 조르네요.<br>소주 한 병을 비웠습니다.'], ['big', '집 앞인데,<br>괜찮겠지?']],
-  soberHit: [['m', '맨정신에도 밤 골목은 위험합니다.'], ['m', '여기에 술이 더해진다면,'], ['big', '그 위험은<br>몇 배가 됩니다.']],
+  soberHit: [['m', '맨정신도 쉽지 않은 밤 골목 운전'], ['m', '그런데 부장님이 2차를 가자고 하네요.'], ['big', '집 앞이니까<br>괜찮겠지…?']],
   safe: [['m', '이번엔 아무도 다치지 않았습니다.'], ['m', '운이 좋았을 뿐입니다.'], ['big', '다음 한 잔에도,<br>운이 따를까요?']],
 };
 function buildEpilogue(r) {
@@ -750,7 +754,7 @@ function buildEpilogue(r) {
   const push = (html, cls, gap) => { items.push(`<div class="ep-line ${cls}" style="transition-delay:${t}s;animation-delay:${t + 0.9}s">${html}</div>`); t += gap; };
   if (r.stage.id === 'sober') {
     (r.hits.length ? LINES.soberHit : LINES.sober).forEach(([k, s], i) => push(s, 'ep-' + k, 1.2));
-    if (!r.hits.length) push('<button class="ep-cta" data-go="2">🍶 소주 한 병 마시고 운전대 잡기 →</button>', 'ep-btn', 0.8);
+    push('<button class="ep-cta" data-go="2">🍶 소주 한 병 마시고 운전대 잡기 →</button>', 'ep-btn', 0.8);
   } else if (!r.hits.length) {
     LINES.safe.forEach(([k, s]) => push(s, 'ep-' + k, 1.2));
   } else {
