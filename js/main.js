@@ -1,7 +1,7 @@
-import { STAGES, ROAD, COURSE_LENGTH, SIGNAL, GLASS_NOTE, SEG, MONO, frame, targetSpeed } from './data.js?v=20261218o';
-import { World } from './scene.js?v=20261218o';
-import { HandWheel, cameraErrorMessage } from './hands.js?v=20261218o';
-import { Sfx } from './sound.js?v=20261218o';
+import { STAGES, ROAD, COURSE_LENGTH, SIGNAL, GLASS_NOTE, SEG, MONO, frame, targetSpeed } from './data.js?v=20261218p';
+import { World } from './scene.js?v=20261218p';
+import { HandWheel, cameraErrorMessage } from './hands.js?v=20261218p';
+import { Sfx } from './sound.js?v=20261218p';
 
 const $ = (id) => document.getElementById(id);
 // 주소 끝에 #gnb를 붙이면 한국일보 공통 상단바 자리를 가짜 바로 보여줌 (겹침 점검용)
@@ -141,7 +141,7 @@ function startStage(i) {
   beginDrive();
   const st = STAGES[i];
   const cap = $('introCap');
-  cap.innerHTML = `<div class="cap-bac">${st.bac} <span>${st.label}</span></div><div class="cap-drink">🍺 ${st.drink}</div><div class="cap-feel">${st.feel}</div>`;
+  cap.innerHTML = `<div class="cap-bac">${st.bac} <span>${st.label}</span></div><div class="cap-drink">🍶 ${st.drink}</div>${st.equiv ? `<div class="cap-eq">= 🍺 ${st.equiv.replace(' · ', ' · 🍷 ')}</div>` : ''}<div class="cap-feel">${st.feel}</div>`;
   cap.style.opacity = 1;
 }
 
@@ -702,6 +702,7 @@ function finishStage() {
 function showFinal(r) {
   const st = r.stage;
   $('resLabel').textContent = `${st.bac} ${st.label}`;
+  $('resDrink').textContent = st.equiv ? `${st.drink} = ${st.equiv}` : '';
   $('resWho').textContent = r.hits.length ? `${withJosa(r.hits.join(', '))} 부딪혔습니다` : `먹자골목 ${COURSE_LENGTH}m를 무사히 달렸습니다`;
   $('resTitle').textContent = r.hits.length ? `${r.hits.length}번 부딪혔습니다` : '사고 없이 도착했습니다';
   const tiles = [
