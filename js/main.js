@@ -1,7 +1,7 @@
-import { STAGES, ROAD, COURSE_LENGTH, SIGNAL, GLASS_NOTE, SEG, frame, targetSpeed } from './data.js?v=20261217d';
-import { World } from './scene.js?v=20261217d';
-import { HandWheel, cameraErrorMessage } from './hands.js?v=20261217d';
-import { Sfx } from './sound.js?v=20261217d';
+import { STAGES, ROAD, COURSE_LENGTH, SIGNAL, GLASS_NOTE, SEG, frame, targetSpeed } from './data.js?v=20261218a';
+import { World } from './scene.js?v=20261218a';
+import { HandWheel, cameraErrorMessage } from './hands.js?v=20261218a';
+import { Sfx } from './sound.js?v=20261218a';
 
 const $ = (id) => document.getElementById(id);
 // 주소 끝에 #gnb를 붙이면 한국일보 공통 상단바 자리를 가짜 바로 보여줌 (겹침 점검용)
@@ -590,6 +590,10 @@ function blink(dt) {
     run.blinkStart = run.t;
     run.blinkLen = fx.blinkLen * (0.8 + Math.random() * 0.6);
     run.nextBlink = run.t + run.blinkLen + fx.blinkEvery * (0.6 + Math.random() * 0.8);
+    // 눈 감길 때 혼잣말 (첫 번째, 세 번째 감길 때)
+    run.blinkCount = (run.blinkCount || 0) + 1;
+    const line = { 1: '너무 무리했나… 눈이 막 감기네', 3: '정신 차려… 집까지 얼마 안 남았어' }[run.blinkCount];
+    if (line) thought(line);
   }
   const p = (run.t - run.blinkStart) / (run.blinkLen || 1);
   if (run.blinkLen && p >= 0 && p <= 1) {
