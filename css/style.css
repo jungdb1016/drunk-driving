@@ -483,3 +483,4 @@ details.law > :last-child { margin-bottom: 18px; }
 .cap-eq { margin-top: 4px; font-size: clamp(13px, 1.8vw, 16px); color: #d6d8dd; }
 .res-drink { margin-top: 4px; font-size: 13px; color: #c3c6cd; }
 .res-drink:empty { display: none; }
+.intro-byline { width: 100%; margin-top: 56px; }

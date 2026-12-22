@@ -4,7 +4,7 @@
 // 도로 좌표(s, lane)는 data.js의 toWorld()로 월드 좌표로 바뀜
 // ─────────────────────────────────────────────
 import * as THREE from 'three';
-import { SEGMENTS, SEG, HAZARDS, SIGNAL, ALLEYS, COURSE_LENGTH, frame, toWorld, straightExt } from './data.js?v=20261218q';
+import { SEGMENTS, SEG, HAZARDS, SIGNAL, ALLEYS, COURSE_LENGTH, frame, toWorld, straightExt } from './data.js?v=20261222a';
 
 const END = SEG.main2.s1;
 const SIGNS = [
